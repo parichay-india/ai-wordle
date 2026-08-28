@@ -880,8 +880,10 @@ const WORD_LENGTH = 5;
 
 // CLOUD SAVE — replace these two placeholders after creating your Supabase project.
 // The publishable key is intentionally safe to use in browser code when RLS is enabled.
-const SUPABASE_URL = "https://dtkjshbnactncchbcfrn.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rrb4hyJzJfPmDBvo23ZYqA_a1yTDJNM";
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_PUBLISHABLE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+// Resolve the app directory whether the visitor opened /ai-wordle/ or /ai-wordle/index.html.
+const APP_BASE_URL = new URL("./", window.location.href.split("#")[0].split("?")[0]).href;
 const CLOUD_TABLE = "ai_wordle_progress";
 const CLOUD_SYNC_DEBOUNCE_MS = 700;
 const CLOUD_CONFIGURED = /^https:\/\//i.test(SUPABASE_URL) && !SUPABASE_URL.includes("YOUR_SUPABASE") &&
@@ -1460,7 +1462,10 @@ async function sendLoginCode() {
   try {
     const { error } = await cloudClient.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true }
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: APP_BASE_URL
+      }
     });
     if (error) throw error;
     pendingOtpEmail = email;

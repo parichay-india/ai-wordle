@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Wordle — One word. One lesson. Every day.</title>
+<meta name="description" content="AI Wordle is a daily five-letter AI learning game with optional cloud-synced progress. Solve one word-deduction challenge every weekday and learn one practical AI lesson at a time.">
+<meta name="theme-color" content="#f7f2fb">
+<meta name="author" content="Parichay Bhattacharjee">
+<meta name="creator" content="Parichay Bhattacharjee">
+<meta name="copyright" content="© 2026 Parichay Bhattacharjee">
+<meta name="application-name" content="AI Wordle">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="AI Wordle — One word. One lesson. Every day.">
+<meta property="og:description" content="A daily five-letter AI learning challenge. Five words, five lessons, one theme each week.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Wordle">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI Wordle — One word. One lesson. Every day.">
+<meta name="twitter:description" content="A daily five-letter AI learning challenge. One word. One lesson. Every day.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff8fd'/%3E%3Crect x='7' y='7' width='21' height='21' rx='6' fill='%23f472b6'/%3E%3Crect x='31' y='7' width='21' height='21' rx='6' fill='%23a855f7'/%3E%3Crect x='7' y='31' width='21' height='21' rx='6' fill='%232dd4bf'/%3E%3Crect x='31' y='31' width='21' height='21' rx='6' fill='%23fbbf24'/%3E%3C/svg%3E">
+<style>
+  /* ============================================================
+     AI Wordle — original visual system. Compact, dark and luminous.
+     No third-party assets, no external fonts, no network calls.
+     ============================================================ */
+  :root{
+    --bg-0:#fdfbfe;
+    --bg-1:#f5eff9;
+    --bg-2:#fffafd;
+    --panel:rgba(255,255,255,.78);
+    --panel-strong:rgba(79,48,91,.065);
+    --border-soft:rgba(72,43,82,.12);
+    --border-strong:rgba(72,43,82,.22);
+    --text-hi:#302237;
+    --text-mid:#66576c;
+    --text-low:#908293;
+    --accent-violet:#a33bd4;
+    --accent-indigo:#7c3aed;
+    --accent-cyan:#0d9488;
+    --accent-gold:#b86b08;
+    --state-exact-1:#17866d;
+    --state-exact-2:#0f6d59;
+    --state-present-1:#c47a10;
+    --state-present-2:#9f5d0a;
+    --state-absent-1:#e8e1eb;
+    --state-absent-2:#d8cfde;
+    --radius-lg:14px;
+    --radius-md:9px;
+    --radius-sm:8px;
+    --shadow-deep:0 18px 42px -24px rgba(75,42,88,.34);
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    min-height:100%;
+    font-family:var(--font-body);
+    color:var(--text-hi);
+    background:
+      radial-gradient(850px 520px at 8% -8%,rgba(232,121,249,.24),transparent 58%),
+      radial-gradient(720px 540px at 100% 12%,rgba(94,234,212,.20),transparent 58%),
+      radial-gradient(620px 440px at 52% 110%,rgba(253,186,116,.18),transparent 58%),
+      linear-gradient(145deg,var(--bg-0),var(--bg-1) 48%,#fff9f3);
+    background-attachment:fixed;
+    overflow-x:hidden;
+    line-height:1.4;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      linear-gradient(rgba(82,55,94,.028) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(82,55,94,.028) 1px,transparent 1px),
+      radial-gradient(rgba(82,55,94,.09) .8px,transparent .8px);
+    background-size:42px 42px,42px 42px,21px 21px;
+    opacity:.6;
+    mask-image:radial-gradient(ellipse at 50% 15%, black, transparent 78%);
+  }
+  a{ color:inherit; }
+  button{ font-family:inherit; }
+  button:focus-visible, a:focus-visible{
+    outline:2px solid var(--accent-cyan);
+    outline-offset:3px;
+  }
+  h1,h2,h3,p{ margin:0; }
+  .visually-hidden{
+    position:absolute !important; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+
+  .app-shell{
+    position:relative; z-index:1;
+    max-width:1100px;
+    margin:0 auto;
+    padding:
+      max(10px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(12px, calc(8px + env(safe-area-inset-bottom)))
+      max(10px, env(safe-area-inset-left));
+  }
+
+  /* ---------- Header ---------- */
+  .app-header{
+    position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:6px 10px;
+    border-radius:var(--radius-lg);
+    background:var(--panel);
+    border:1px solid var(--border-soft);
+    backdrop-filter:blur(14px);
+    margin-bottom:9px;
+    box-shadow:0 12px 32px -26px rgba(102,52,123,.28),0 1px 0 rgba(255,255,255,.8) inset;
+  }
+  .app-header::before{
+    content:""; position:absolute; left:12px; right:12px; top:0; height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent-violet),var(--accent-cyan),transparent);
+    opacity:.8;
+  }
+  .brand{ display:flex; align-items:center; gap:9px; min-width:0; }
+  .brand-mark{ width:32px; height:32px; flex:0 0 auto; border-radius:9px; overflow:hidden; box-shadow:0 0 22px rgba(192,92,255,.16); }
+  .brand-text{ min-width:0; }
+  .brand-text{ line-height:1.05; }
+  .brand-title{
+    font-size:1.02rem; font-weight:900; letter-spacing:.11em;
+    background:linear-gradient(100deg,#3b2744 10%,#b52ed0 48%,#087f76);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand-tag{ font-size:.65rem; color:var(--text-mid); letter-spacing:.035em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .status-line{
+    font-size:.61rem; font-weight:800; letter-spacing:.12em; color:var(--accent-cyan);
+    text-transform:uppercase;
+  }
+  .header-controls{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+  .icon-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    width:34px; height:34px; border-radius:9px;
+    background:var(--panel-strong); border:1px solid var(--border-soft);
+    color:var(--text-hi); cursor:pointer; transition:transform .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .icon-btn:hover{ background:rgba(87,53,100,.10); border-color:var(--border-strong); }
+  .icon-btn:active{ transform:scale(.94); }
+  .icon-btn svg{ width:16px; height:16px; display:block; }
+  .icon-btn.wide{ width:auto; padding:0 12px; font-size:.72rem; font-weight:700; letter-spacing:.05em; }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:minmax(0,1.7fr) minmax(248px,.78fr);
+    gap:9px;
+    align-items:start;
+  }
+  @media (max-width: 880px){
+    .layout{ grid-template-columns:1fr; }
+  }
+  .panel{
+    background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,250,253,.70));
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius-lg);
+    padding:9px;
+    backdrop-filter:blur(14px);
+    box-shadow:0 16px 38px -30px rgba(145,84,164,.28),0 1px 0 rgba(255,255,255,.9) inset;
+  }
+  .panel + .panel{ margin-top:8px; }
+  .panel-title{
+    font-size:.68rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-mid); margin-bottom:4px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .week-nav-controls{ display:flex; align-items:center; gap:6px; }
+  .week-nav-btn{
+    width:21px; height:21px; display:grid; place-items:center; border-radius:6px;
+    border:1px solid var(--border-soft); background:var(--panel-strong); color:var(--text-hi); cursor:pointer;
+  }
+  .week-nav-btn:disabled{ opacity:.3; cursor:not-allowed; }
+  .week-nav-btn:focus-visible{ outline:2px solid var(--accent-cyan); outline-offset:2px; }
+
+  /* ---------- Phase banner ---------- */
+  .phase-banner{
+    display:none;
+    padding:8px 11px; border-radius:var(--radius-md); margin-bottom:8px;
+    background:linear-gradient(120deg,rgba(192,92,255,.12),rgba(45,212,191,.07));
+    border:1px solid var(--border-soft);
+    font-size:.78rem; color:var(--text-mid);
+  }
+  .phase-banner.show{ display:block; }
+  .phase-banner strong{ color:var(--text-hi); }
+
+  /* ---------- Weekly nav ---------- */
+  .weekday-row{ display:flex; gap:5px; flex-wrap:wrap; }
+  .weekday-chip{
+    flex:1 1 0; min-width:52px;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    padding:4px 3px; border-radius:var(--radius-md);
+    background:var(--panel-strong); border:1px solid var(--border-soft);
+    cursor:pointer; color:var(--text-mid); position:relative;
+    transition:border-color .15s ease, transform .12s ease, background .15s ease;
+  }
+  .weekday-chip:hover{ border-color:var(--border-strong); transform:translateY(-1px); }
+  .weekday-chip:active{ transform:translateY(0); }
+  .weekday-chip .wd-label{ font-size:.62rem; font-weight:800; letter-spacing:.09em; }
+  .weekday-chip .wd-icon{ width:11px; height:11px; }
+  .weekday-chip.is-active{ border-color:var(--accent-cyan); background:linear-gradient(135deg,color-mix(in srgb,var(--accent-cyan) 18%,transparent),color-mix(in srgb,var(--accent-violet) 10%,transparent)); color:var(--text-hi); }
+  .weekday-chip.is-locked{ cursor:pointer; opacity:.55; }
+  .weekday-chip.is-completed-win{ border-color:rgba(18,163,127,.55); background:rgba(18,163,127,.10); color:var(--text-hi); }
+  .weekday-chip.is-completed-fail{ border-color:rgba(217,154,28,.5); background:rgba(217,154,28,.08); color:var(--text-hi); }
+  .weekday-chip .wd-meta{ font-size:.58rem; color:var(--text-low); }
+  .weekday-chip:focus-visible{ outline:2px solid var(--accent-cyan); outline-offset:2px; }
+
+  /* ---------- Clue card ---------- */
+  .clue-card{
+    position:relative; overflow:hidden;
+    padding:11px 12px 11px 15px; border-radius:var(--radius-lg);
+    background:
+      linear-gradient(130deg,color-mix(in srgb,var(--accent-violet) 10%,rgba(255,255,255,.94)),rgba(255,250,253,.88));
+    border:1px solid var(--border-soft);
+    margin-bottom:8px;
+    box-shadow:0 16px 34px -30px color-mix(in srgb,var(--accent-violet) 65%,transparent);
+  }
+  .clue-card::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:linear-gradient(180deg,var(--accent-violet),var(--accent-cyan),var(--accent-gold));
+  }
+  .clue-card::after{
+    content:""; position:absolute; right:-30px; top:-55px; width:180px; height:180px; border-radius:50%;
+    background:
+      radial-gradient(circle at 42% 50%,color-mix(in srgb,var(--accent-cyan) 15%,transparent),transparent 43%),
+      conic-gradient(from 45deg,transparent,color-mix(in srgb,var(--accent-violet) 12%,transparent),transparent 55%);
+    filter:blur(2px);
+  }
+  .clue-meta{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:.61rem; font-weight:800; letter-spacing:.1em; color:var(--text-mid); text-transform:uppercase; }
+  .clue-meta .spark{ width:12px; height:12px; color:var(--accent-gold); }
+  .clue-label{ margin-top:5px; font-size:.62rem; font-weight:900; letter-spacing:.13em; color:var(--accent-cyan); text-transform:uppercase; }
+  .clue-text{ margin-top:3px; font-size:.92rem; line-height:1.32; color:var(--text-hi); max-width:62ch; }
+  .clue-locked{ font-size:.9rem; color:var(--text-mid); }
+  .focus-tool{
+    position:relative; z-index:1; margin-top:8px; padding-top:7px;
+    border-top:1px solid var(--border-soft);
+    display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  }
+  .focus-tool[hidden]{ display:none; }
+  .focus-copy{ display:flex; flex-direction:column; gap:2px; }
+  .focus-title{ color:var(--accent-gold); font-size:.68rem; font-weight:900; letter-spacing:.13em; }
+  .focus-status{ color:var(--text-mid); font-size:.66rem; }
+  .focus-actions{ display:flex; align-items:center; gap:7px; }
+  .focus-slots{ display:flex; gap:3px; }
+  .focus-slot{
+    width:22px; height:25px; display:grid; place-items:center;
+    border-radius:6px; border:1px solid var(--border-soft); background:rgba(79,48,91,.045);
+    color:var(--text-low); font:800 .8rem var(--font-mono);
+  }
+  .focus-slot.revealed{
+    color:var(--text-hi); border-color:var(--accent-gold);
+    background:rgba(242,183,5,.15); box-shadow:0 0 12px rgba(242,183,5,.12);
+  }
+  .focus-btn{ padding:6px 9px; font-size:.66rem; white-space:nowrap; }
+  .review-lesson{ margin:0 0 8px; border-color:color-mix(in srgb,var(--accent-cyan) 30%,transparent); }
+  .review-lesson[hidden]{ display:none; }
+  .review-lesson h2{ font-size:1rem; margin-bottom:6px; }
+  .review-lesson p{ color:var(--text-mid); font-size:.86rem; }
+
+  /* ---------- Grid ---------- */
+  .grid-wrap{ display:flex; justify-content:center; padding:0 0 6px; }
+  .tile-grid{ display:grid; grid-template-rows:repeat(6,1fr); gap:4px; }
+  .tile-row{ display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+  .tile-row.shake{ animation:rowShake .38s ease; }
+  @keyframes rowShake{
+    10%{ transform:translateX(-6px); } 30%{ transform:translateX(5px); }
+    50%{ transform:translateX(-4px); } 70%{ transform:translateX(3px); } 100%{ transform:translateX(0); }
+  }
+  .tile{
+    width:min(11vw,44px); height:min(11vw,44px);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.22rem; font-weight:850; letter-spacing:.02em;
+    color:var(--text-hi);
+    background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(244,237,247,.82));
+    border:1px solid var(--border-soft);
+    border-radius:8px;
+    position:relative;
+    transition:transform .12s ease, border-color .15s ease, background .3s ease;
+  }
+  .tile.has-letter{ border-color:var(--border-strong); transform:scale(1.03); }
+  .tile.pop{ animation:tilePop .14s ease; }
+  @keyframes tilePop{ 0%{ transform:scale(.9);} 60%{ transform:scale(1.08);} 100%{ transform:scale(1);} }
+  .tile.reveal{ animation:tileReveal .45s ease both; }
+  @keyframes tileReveal{
+    0%{ transform:rotateX(0deg) scale(1); }
+    45%{ transform:rotateX(90deg) scale(1.02); }
+    55%{ transform:rotateX(90deg) scale(1.02); }
+    100%{ transform:rotateX(0deg) scale(1); }
+  }
+  .tile.exact{
+    background:linear-gradient(160deg, var(--state-exact-1), var(--state-exact-2));
+    border-color:rgba(18,163,127,.7);
+    box-shadow:0 0 0 1px rgba(18,163,127,.35) inset, 0 6px 18px -6px rgba(18,163,127,.55);
+  }
+  .tile.exact,.tile.present{ color:#fff; }
+  .tile.present{
+    background:linear-gradient(160deg, var(--state-present-1), var(--state-present-2));
+    border-color:rgba(217,154,28,.7);
+    box-shadow:0 0 0 1px rgba(217,154,28,.3) inset;
+  }
+  .tile.absent{
+    background:linear-gradient(160deg, var(--state-absent-1), var(--state-absent-2));
+    border-color:rgba(72,43,82,.09);
+    color:var(--text-mid);
+  }
+  .tile.exact::before,
+  .tile.present::before,
+  .tile.absent::before{
+    position:absolute; top:3px; right:5px; z-index:1;
+    font-size:.52rem; line-height:1; font-weight:900; opacity:.92;
+  }
+  .tile.exact::before{ content:"◆"; }
+  .tile.present::before{ content:"◇"; }
+  .tile.absent::before{ content:"·"; font-size:.8rem; top:1px; }
+  .tile.exact::after{
+    content:""; position:absolute; inset:3px; border-radius:8px;
+    box-shadow:0 0 12px 1px rgba(255,255,255,.22) inset;
+    pointer-events:none;
+  }
+  @media (max-width:420px){ .tile{ font-size:1.15rem; } }
+
+  /* ---------- Toast / status ---------- */
+  #toastRegion{
+    position:fixed; left:50%; bottom:max(22px, calc(12px + env(safe-area-inset-bottom))); transform:translateX(-50%);
+    display:flex; flex-direction:column; gap:8px; z-index:80; pointer-events:none;
+    width:min(92vw, 380px); align-items:center;
+  }
+  .toast{
+    pointer-events:auto;
+    background:rgba(48,34,55,.96); border:1px solid rgba(255,255,255,.18);
+    color:#fff; font-size:.82rem; font-weight:600;
+    padding:10px 16px; border-radius:999px; box-shadow:var(--shadow-deep);
+    animation:toastIn .18s ease;
+  }
+  @keyframes toastIn{ from{ opacity:0; transform:translateY(8px);} to{ opacity:1; transform:translateY(0);} }
+  #srStatus{ position:absolute; left:-9999px; }
+
+  /* ---------- Keyboard ---------- */
+  .kb{ display:flex; flex-direction:column; gap:3px; align-items:center; margin-top:0; }
+  .kb-row{ display:flex; gap:4px; justify-content:center; width:100%; max-width:520px; }
+  .key{
+    flex:1; min-width:0;
+    height:36px;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:7px; border:1px solid var(--border-soft);
+    background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(239,232,243,.82));
+    color:var(--text-hi); font-weight:750; font-size:.72rem; letter-spacing:.02em;
+    cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent;
+    transition:transform .08s ease, background .15s ease, border-color .15s ease;
+  }
+  .key:hover{ background:linear-gradient(150deg,color-mix(in srgb,var(--accent-violet) 10%,white),#fff); border-color:color-mix(in srgb,var(--accent-violet) 35%,var(--border-soft)); }
+  .key:active, .key.pressed{ transform:scale(.92); }
+  .key.wide{ flex:1.7; font-size:.68rem; }
+  .key.exact{ background:linear-gradient(160deg, var(--state-exact-1), var(--state-exact-2)); border-color:rgba(18,163,127,.7); }
+  .key.present{ background:linear-gradient(160deg, var(--state-present-1), var(--state-present-2)); border-color:rgba(217,154,28,.7); }
+  .key.exact,.key.present{ color:#fff; }
+  .key.absent{ background:var(--state-absent-1); color:var(--text-low); border-color:rgba(72,43,82,.08); }
+  .key svg{ width:18px; height:18px; }
+
+  /* ---------- Progress bars ---------- */
+  .progress-track{ height:6px; border-radius:999px; background:rgba(72,43,82,.07); overflow:hidden; border:1px solid var(--border-soft); }
+  .progress-fill{ height:100%; border-radius:999px; background:linear-gradient(90deg, var(--accent-cyan), var(--accent-violet)); transition:width .5s ease; }
+  .progress-label{ display:flex; justify-content:space-between; font-size:.65rem; color:var(--text-mid); margin-top:4px; }
+  .theme-teaser{ font-size:.78rem; color:var(--text-low); margin-top:8px; }
+
+  /* ---------- Stats mini grid ---------- */
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:5px; text-align:center; }
+  .stat-cell .stat-num{ font-size:1.05rem; font-weight:850; }
+  .stat-cell .stat-lbl{ font-size:.54rem; color:var(--text-mid); letter-spacing:.06em; text-transform:uppercase; }
+
+  .recent-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .recent-item{ display:flex; align-items:center; gap:7px; font-size:.74rem; }
+  .recent-item .rw{ font-weight:800; letter-spacing:.06em; font-family:var(--font-mono); color:var(--accent-cyan); }
+  .recent-item svg{ width:14px; height:14px; flex:0 0 auto; }
+  .recent-item.fail svg{ color:var(--state-present-1); }
+  .recent-item.win svg{ color:var(--state-exact-1); }
+
+  footer.app-footer{
+    display:flex; justify-content:center; gap:12px; flex-wrap:wrap;
+    text-align:center; color:var(--text-low); font-size:.63rem; margin-top:6px; line-height:1.35;
+  }
+  footer.app-footer a{ text-decoration:underline; cursor:pointer; }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(4,6,14,.72); backdrop-filter:blur(3px);
+    display:flex; align-items:center; justify-content:center; padding:18px; z-index:100;
+  }
+  .modal-backdrop[hidden]{ display:none; }
+  .modal{
+    background:var(--bg-2); border:1px solid var(--border-strong); border-radius:var(--radius-lg);
+    max-width:440px; width:100%; max-height:88vh; overflow-y:auto; padding:18px;
+    box-shadow:var(--shadow-deep); position:relative;
+    animation:modalIn .18s ease;
+  }
+  @keyframes modalIn{ from{ opacity:0; transform:translateY(10px) scale(.98);} to{ opacity:1; transform:translateY(0) scale(1);} }
+  .modal h2{ font-size:1.15rem; font-weight:800; letter-spacing:.03em; margin-bottom:4px; }
+  .modal .modal-sub{ font-size:.76rem; color:var(--text-mid); margin-bottom:11px; }
+  .modal-close{
+    position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:8px;
+    background:var(--panel-strong); border:1px solid var(--border-soft); color:var(--text-hi); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .modal-close svg{ width:16px; height:16px; }
+  .htp-section{ margin-bottom:10px; font-size:.8rem; color:var(--text-mid); }
+  .htp-section h3{ font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text-hi); margin-bottom:6px; }
+  .legend-row{ display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:.82rem; }
+  .legend-tile{
+    width:26px; height:26px; border-radius:6px; flex:0 0 auto;
+    display:grid; place-items:center; font-weight:900;
+  }
+  .legend-tile.exact{ background:var(--state-exact-1); }
+  .legend-tile.present{ background:var(--state-present-1); }
+  .legend-tile.absent{ background:var(--state-absent-1); color:var(--text-mid); }
+  .example-row{ display:flex; gap:5px; margin:10px 0; }
+  .example-row .tile{ width:34px; height:34px; font-size:.9rem; }
+
+  .distribution{ display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+  .dist-row{ display:flex; align-items:center; gap:8px; font-size:.76rem; }
+  .dist-row .dist-n{ width:14px; text-align:right; color:var(--text-mid); }
+  .dist-bar-track{ flex:1; background:rgba(72,43,82,.07); border-radius:4px; overflow:hidden; height:20px; border:1px solid var(--border-soft); }
+  .dist-bar-fill{ height:100%; background:linear-gradient(90deg, var(--accent-violet), var(--accent-cyan)); display:flex; align-items:center; justify-content:flex-end; padding-right:6px; font-size:.72rem; font-weight:700; min-width:20px; }
+
+  /* ---------- Completion panel ---------- */
+  .complete-card{ text-align:center; }
+  .complete-badge{ font-size:.7rem; font-weight:800; letter-spacing:.14em; color:var(--accent-gold); text-transform:uppercase; }
+  .complete-word{ font-size:1.8rem; font-weight:800; letter-spacing:.16em; margin:8px 0 2px; }
+  .complete-sub{ font-size:.85rem; color:var(--text-mid); margin-bottom:14px; }
+  .lesson-headline{ font-size:1.05rem; font-weight:800; margin-bottom:8px; }
+  .lesson-body{ font-size:.88rem; color:var(--text-mid); text-align:left; }
+  .knowledge-pill{
+    display:inline-flex; align-items:center; gap:6px; margin:14px 0; padding:7px 14px; border-radius:999px;
+    background:rgba(124,108,240,.16); border:1px solid rgba(124,108,240,.4); font-weight:700; font-size:.78rem; letter-spacing:.05em;
+  }
+  .modal-actions{ display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:8px 12px; border-radius:9px; border:1px solid var(--border-strong);
+    background:var(--panel-strong); color:var(--text-hi); font-weight:750; font-size:.76rem;
+    cursor:pointer; transition:transform .12s ease, background .15s ease;
+  }
+  .btn:hover{ background:rgba(79,48,91,.11); }
+  .btn:active{ transform:scale(.97); }
+  .btn:disabled{ opacity:.55; cursor:not-allowed; transform:none; }
+  .btn.primary{ background:linear-gradient(120deg,var(--accent-violet),var(--accent-indigo)); border-color:transparent; color:#fff; box-shadow:0 8px 24px -14px var(--accent-violet); }
+  .btn svg{ width:16px; height:16px; }
+
+  .theme-grid{ display:grid; grid-template-columns:1fr; gap:6px; text-align:left; margin:10px 0; }
+  .theme-row{ display:flex; align-items:center; justify-content:space-between; padding:7px 9px; border-radius:8px; background:var(--panel-strong); border:1px solid var(--border-soft); font-size:.76rem; }
+  .theme-row .tw{ font-family:var(--font-mono); letter-spacing:.1em; color:var(--accent-cyan); }
+  .season-week-button{ width:100%; text-align:left; cursor:pointer; color:var(--text-mid); }
+  .season-week-button:hover{ border-color:var(--border-strong); }
+  .season-week-button:disabled{ cursor:not-allowed; opacity:.55; }
+  .share-fallback-text{
+    width:100%; min-height:220px; resize:vertical; margin-top:12px; padding:12px;
+    border-radius:10px; border:1px solid var(--border-strong); background:#fffafd;
+    color:var(--text-hi); font:.78rem/1.5 var(--font-mono);
+  }
+
+  .confetti-layer{ position:fixed; inset:0; pointer-events:none; z-index:120; overflow:hidden; }
+  .confetti-piece{ position:absolute; top:-12px; width:8px; height:14px; opacity:.9; border-radius:2px; animation:confettiFall linear forwards; }
+  @keyframes confettiFall{ to{ transform:translateY(110vh) rotate(340deg); opacity:.2; } }
+
+  /* ---------- Dev panel ---------- */
+  #devToggle{ position:fixed; right:10px; bottom:10px; z-index:90; opacity:.35; }
+  #devToggle[hidden]{ display:none; }
+  #devToggle:hover{ opacity:1; }
+  #devPanel{
+    position:fixed; right:10px; bottom:56px; z-index:91; width:280px; max-width:88vw;
+    background:var(--bg-2); border:1px solid var(--border-strong); border-radius:12px; padding:14px;
+    box-shadow:var(--shadow-deep); font-size:.75rem; color:var(--text-mid);
+  }
+  #devPanel[hidden]{ display:none; }
+  #devPanel h3{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text-hi); margin-bottom:8px; }
+  #devPanel label{ display:block; margin:8px 0 4px; }
+  #devPanel input[type="date"]{
+    width:100%; padding:6px 8px; border-radius:6px; border:1px solid var(--border-soft); background:var(--bg-1); color:var(--text-hi);
+  }
+  #devPanel .btn{ width:100%; margin-top:8px; padding:8px 10px; font-size:.72rem; }
+
+  #btnSeasonProgress{ margin-top:8px !important; padding:7px 10px; }
+  #weeklyNavPanel{ padding:8px 9px; }
+  #gamePanel{ padding:8px; }
+  @media (max-width:600px){
+    .app-shell{
+      padding:
+        max(7px,env(safe-area-inset-top))
+        max(7px,env(safe-area-inset-right))
+        max(32px,calc(14px + env(safe-area-inset-bottom)))
+        max(7px,env(safe-area-inset-left));
+    }
+    .app-header{ padding:6px 8px; }
+    .status-line{ display:none; }
+    .brand-tag{ font-size:.6rem; }
+    .panel{ padding:8px; }
+    .clue-card{ padding:9px 9px 9px 13px; }
+    .focus-tool{ align-items:flex-end; }
+    .key{ height:36px; }
+    footer.app-footer{ display:block; }
+  }
+
+  /* ---------- Cloud account / sync ---------- */
+  .account-btn{ width:auto; min-width:34px; padding:0 10px; font-size:.68rem; font-weight:800; letter-spacing:.03em; }
+  .account-btn .account-label{ max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sync-dot{ width:7px; height:7px; border-radius:50%; background:var(--text-low); flex:0 0 auto; }
+  .sync-dot.synced{ background:var(--state-exact-1); box-shadow:0 0 0 3px rgba(23,134,109,.10); }
+  .sync-dot.syncing{ background:var(--state-present-1); animation:syncPulse 1s ease-in-out infinite; }
+  .sync-dot.offline{ background:var(--text-low); }
+  .sync-dot.error{ background:#c2415d; }
+  @keyframes syncPulse{ 50%{ opacity:.35; transform:scale(.75); } }
+  .auth-note{ font-size:.76rem; color:var(--text-mid); line-height:1.5; margin:7px 0 12px; }
+  .auth-field{ margin:10px 0; }
+  .auth-field label{ display:block; font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--text-mid); margin-bottom:5px; }
+  .auth-field input{ width:100%; padding:10px 11px; border-radius:9px; border:1px solid var(--border-strong); background:#fff; color:var(--text-hi); font:inherit; }
+  .auth-field input:focus{ outline:2px solid var(--accent-cyan); outline-offset:2px; }
+  .auth-status-card{ padding:10px 11px; border:1px solid var(--border-soft); border-radius:10px; background:var(--panel-strong); margin:10px 0; }
+  .auth-status-title{ font-size:.78rem; font-weight:850; color:var(--text-hi); }
+  .auth-status-sub{ font-size:.7rem; color:var(--text-mid); margin-top:3px; overflow-wrap:anywhere; }
+  .auth-success{ color:var(--state-exact-1); }
+  .auth-error{ color:#b42342; }
+  .cloud-feature-list{ margin:10px 0 0 18px; padding:0; color:var(--text-mid); font-size:.75rem; line-height:1.55; }
+  .cloud-feature-list li{ margin:3px 0; }
+  @media (max-width:600px){
+    .account-btn{ padding:0 8px; }
+    .account-btn .account-label{ display:none; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="38" height="38" role="img" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#fff8fd"></rect>
+          <rect x="7" y="7" width="21" height="21" rx="6" fill="#f472b6"></rect>
+          <rect x="31" y="7" width="21" height="21" rx="6" fill="#a855f7"></rect>
+          <rect x="7" y="31" width="21" height="21" rx="6" fill="#2dd4bf"></rect>
+          <rect x="31" y="31" width="21" height="21" rx="6" fill="#fbbf24"></rect>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-title">AI Wordle</span><br>
+        <span class="brand-tag">One word. One lesson. Every day.</span>
+      </span>
+    </div>
+    <div class="header-controls">
+      <span class="status-line" id="statusLine">SEASON 1</span>
+      <button class="icon-btn" id="btnHowTo" type="button" aria-haspopup="dialog" title="How to Play" aria-label="How to Play">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.2 2-2.2 4"></path><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"></circle></svg>
+      </button>
+      <button class="icon-btn" id="btnStats" type="button" aria-haspopup="dialog" title="Statistics" aria-label="Statistics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10"></path><path d="M12 20V4"></path><path d="M20 20v-7"></path></svg>
+      </button>
+      <button class="icon-btn account-btn" id="btnAccount" type="button" aria-haspopup="dialog" title="Save progress" aria-label="Account and cloud save">
+        <span class="sync-dot offline" id="headerSyncDot" aria-hidden="true"></span>
+        <span class="account-label" id="headerAccountLabel">Save progress</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="phase-banner" id="phaseBanner" role="status"></div>
+
+  <main class="layout">
+    <!-- MAIN COLUMN -->
+    <div class="main-col">
+      <section class="panel" id="weeklyNavPanel">
+        <div class="panel-title">
+          <span id="weekTitleLabel">This Week</span>
+          <span class="week-nav-controls">
+            <button class="week-nav-btn" id="btnPrevWeek" type="button" aria-label="Previous week">‹</button>
+            <button class="week-nav-btn" id="btnNextWeek" type="button" aria-label="Next week">›</button>
+          </span>
+        </div>
+        <div class="weekday-row" id="weekdayRow"></div>
+      </section>
+
+      <div class="clue-card" id="clueCard">
+        <div class="clue-meta">
+          <svg class="spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2z"></path></svg>
+          <span id="clueWeekday">—</span>
+          <span aria-hidden="true">·</span>
+          <span id="clueDayNum">Day —</span>
+        </div>
+        <div id="clueBody">
+          <div class="clue-label">Today's Clue</div>
+          <p class="clue-text">Loading…</p>
+        </div>
+        <div class="focus-tool" id="focusTool" hidden>
+          <div class="focus-copy">
+            <span class="focus-title">FOCUS SIGNAL</span>
+            <span class="focus-status" id="focusStatus" role="status">Reveal one letter position. One use per challenge.</span>
+          </div>
+          <div class="focus-actions">
+            <div class="focus-slots" id="focusSlots" aria-label="Focus signal positions"></div>
+            <button class="btn focus-btn" id="btnFocus" type="button">Use Focus</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel review-lesson" id="reviewLesson" hidden aria-labelledby="reviewLessonTitle">
+        <div class="panel-title">Daily Lesson</div>
+        <h2 id="reviewLessonTitle"></h2>
+        <p id="reviewLessonBody"></p>
+      </section>
+
+      <section class="panel" id="gamePanel">
+        <div class="grid-wrap">
+          <div class="tile-grid" id="tileGrid" role="group" aria-label="Guess grid"></div>
+        </div>
+        <div class="kb" id="keyboard" aria-label="On-screen keyboard"></div>
+      </section>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="side-col">
+      <section class="panel">
+        <div class="panel-title">AI Knowledge</div>
+        <div class="progress-track"><div class="progress-fill" id="weekProgressFill" style="width:0%"></div></div>
+        <div class="progress-label"><span id="weekProgressText">0 / 5 discovered</span><span id="weekThemeTeaser">Theme: ???</span></div>
+        <div class="progress-track" style="margin-top:12px;"><div class="progress-fill" id="seasonProgressFill" style="width:0%"></div></div>
+        <div class="progress-label"><span id="seasonProgressText">0 / 30 season</span><span id="seasonStateText"></span></div>
+        <button class="btn" id="btnSeasonProgress" type="button" style="width:100%; margin-top:12px;">View Season Progress</button>
+      </section>
+
+      <section class="panel" id="aboutPanel">
+        <div class="panel-title">About AI Wordle</div>
+        <p class="theme-teaser" style="margin-top:0; color:var(--text-mid); line-height:1.5;">
+          AI Wordle is a daily word-deduction game designed to build practical AI literacy one concept at a time.
+          Each weekday combines a five-letter challenge with a short lesson about using, understanding and evaluating AI responsibly.
+        </p>
+        <p class="theme-teaser" style="margin-top:7px;">Developed by Parichay Bhattacharjee.</p>
+        <p class="theme-teaser" style="margin-top:5px; font-size:.67rem;">Independent educational project; not affiliated with Wordle or The New York Times.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">Compact Stats</div>
+        <div class="stat-grid">
+          <div class="stat-cell"><div class="stat-num" id="statPlayed">0</div><div class="stat-lbl">Played</div></div>
+          <div class="stat-cell"><div class="stat-num" id="statWinPct">0%</div><div class="stat-lbl">Win %</div></div>
+          <div class="stat-cell"><div class="stat-num" id="statStreak">0</div><div class="stat-lbl">Streak</div></div>
+          <div class="stat-cell"><div class="stat-num" id="statMaxStreak">0</div><div class="stat-lbl">Best</div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">Recently Completed</div>
+        <ul class="recent-list" id="recentList"><li class="recent-item" style="color:var(--text-low);">Nothing yet — solve today's word to begin.</li></ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <div>AI Wordle · One word. One lesson. Every day.</div>
+    <div>© 2026 Parichay Bhattacharjee · <a href="#" id="footerHowTo">How to Play</a> · <a href="#" id="footerStats">Statistics</a> · <a href="#" id="footerAccount">Cloud Save</a></div>
+  </footer>
+</div>
+
+<div id="toastRegion" aria-hidden="false"></div>
+<div id="srStatus" role="status" aria-live="polite"></div>
+
+<!-- ================= MODALS ================= -->
+
+<div class="modal-backdrop" id="modalHowTo" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="howToTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <h2 id="howToTitle">How to Play AI Wordle</h2>
+    <p class="modal-sub">A daily five-letter AI learning game. Guess the word in six tries.</p>
+    <div class="htp-section">
+      <h3>The Basics</h3>
+      <p>Each weekday unlocks one challenge. Type a five-letter word and press Enter. After each guess, every tile changes to show how close you were.</p>
+    </div>
+    <div class="example-row" aria-hidden="true">
+      <div class="tile exact">V</div><div class="tile">A</div><div class="tile">L</div><div class="tile">U</div><div class="tile">E</div>
+    </div>
+    <div class="htp-section">
+      <h3>Feedback</h3>
+      <div class="legend-row"><span class="legend-tile exact" aria-hidden="true">◆</span> Exact — correct letter, correct position.</div>
+      <div class="legend-row"><span class="legend-tile present" aria-hidden="true">◇</span> Present — letter is in the word, wrong position.</div>
+      <div class="legend-row"><span class="legend-tile absent" aria-hidden="true">·</span> Absent — letter is not in the remaining word.</div>
+    </div>
+    <div class="htp-section">
+      <h3>Focus Signal</h3>
+      <p>Once per challenge, use Focus to reveal one letter in its correct position. The signal does not fill your guess or cost an attempt.</p>
+    </div>
+    <div class="htp-section">
+      <h3>Every Day, A Lesson</h3>
+      <p>Whether you solve it or not, you'll get a short, practical AI-literacy takeaway. Five weekday words share one hidden weekly theme, revealed in full after Friday's challenge.</p>
+    </div>
+    <div class="htp-section">
+      <h3>Rules</h3>
+      <p>Six attempts. Guesses must be five alphabetic letters. Completed challenges can be reviewed but not replayed. Progress is saved instantly on this device; sign in to back it up and sync it across devices.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalStats" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <h2 id="statsTitle">Statistics</h2>
+    <p class="modal-sub">Derived from your saved challenge history. Signed-in progress is also backed up to the cloud.</p>
+    <div class="stat-grid" style="margin-bottom:16px;">
+      <div class="stat-cell"><div class="stat-num" id="mStatPlayed">0</div><div class="stat-lbl">Played</div></div>
+      <div class="stat-cell"><div class="stat-num" id="mStatSolved">0</div><div class="stat-lbl">Solved</div></div>
+      <div class="stat-cell"><div class="stat-num" id="mStatWinPct">0%</div><div class="stat-lbl">Win %</div></div>
+      <div class="stat-cell"><div class="stat-num" id="mStatAverage">—</div><div class="stat-lbl">Avg guesses</div></div>
+      <div class="stat-cell"><div class="stat-num" id="mStatStreak">0</div><div class="stat-lbl">Streak</div></div>
+      <div class="stat-cell"><div class="stat-num" id="mStatMaxStreak">0</div><div class="stat-lbl">Best</div></div>
+      <div class="stat-cell"><div class="stat-num" id="mStatWeek">0/5</div><div class="stat-lbl">This week</div></div>
+      <div class="stat-cell"><div class="stat-num" id="mStatSeason">0/30</div><div class="stat-lbl">Season</div></div>
+    </div>
+    <h3 style="font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text-hi); margin-bottom:8px;">Guess Distribution</h3>
+    <div class="distribution" id="distributionRows"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalComplete" hidden>
+  <div class="modal complete-card" role="dialog" aria-modal="true" aria-labelledby="completeWordTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <div class="complete-badge" id="completeBadge">SOLVED</div>
+    <div class="complete-word" id="completeWordTitle">-----</div>
+    <div class="complete-sub" id="completeSub"></div>
+    <div class="lesson-headline" id="completeHeadline"></div>
+    <p class="lesson-body" id="completeLesson"></p>
+    <div class="knowledge-pill" id="completeKnowledgePill">AI KNOWLEDGE +1</div>
+    <div class="modal-actions">
+      <button class="btn primary" id="btnShareResult" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="2.4"></circle><circle cx="6" cy="12" r="2.4"></circle><circle cx="18" cy="19" r="2.4"></circle><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"></path></svg>
+        Share Result
+      </button>
+      <button class="btn" id="btnWeekProgressJump" type="button">View Week Progress</button>
+      <button class="btn" id="btnNextChallenge" type="button">Next Challenge</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalWeekComplete" hidden>
+  <div class="modal complete-card" role="dialog" aria-modal="true" aria-labelledby="weekCompleteTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <div class="complete-badge">WEEK COMPLETE</div>
+    <h2 id="weekCompleteTitle" style="margin:8px 0;">5 / 5 concepts discovered</h2>
+    <div class="theme-row" style="justify-content:center; font-family:var(--font-mono); letter-spacing:.14em;" id="weekCompleteWords"></div>
+    <div class="complete-sub" style="margin-top:14px;">This week's theme:</div>
+    <div class="lesson-headline" id="weekCompleteTheme"></div>
+    <p class="lesson-body" id="weekCompleteSummary"></p>
+    <div class="progress-track" style="margin-top:14px;"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="modal-actions"><button class="btn primary" data-close-modal type="button">Continue</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalSeasonComplete" hidden>
+  <div class="modal complete-card" role="dialog" aria-modal="true" aria-labelledby="seasonCompleteTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <div class="complete-badge">SEASON COMPLETE</div>
+    <h2 id="seasonCompleteTitle" style="margin:8px 0;">30 daily AI challenges</h2>
+    <div class="complete-sub">6 themes discovered</div>
+    <div class="theme-grid" id="seasonThemeGrid"></div>
+    <p class="lesson-body" style="text-align:center;">Practical AI literacy is a habit, not a single lesson: keep questioning outputs, verifying facts, and keeping people accountable for what AI helps produce.</p>
+    <p class="lesson-body" id="seasonNextInfo" style="text-align:center; margin-top:8px; color:var(--text-mid);"></p>
+    <div class="modal-actions"><button class="btn primary" data-close-modal type="button">Close</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalSeasonProgress" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="seasonProgressTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <h2 id="seasonProgressTitle">Season 1 Progress</h2>
+    <p class="modal-sub">Review any released week. Future lessons remain hidden until their release day.</p>
+    <div class="theme-grid" id="seasonProgressList"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalAccount" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <h2 id="accountTitle">Cloud Save</h2>
+    <p class="modal-sub">Keep your AI Wordle history for years and continue on another device.</p>
+
+    <div id="cloudNotConfigured" hidden>
+      <div class="auth-status-card">
+        <div class="auth-status-title">Developer setup required</div>
+        <div class="auth-status-sub">Add your Supabase project URL and publishable key in the configuration section of this HTML file.</div>
+      </div>
+    </div>
+
+    <div id="signedOutAccountView">
+      <p class="auth-note">Guest progress remains on this browser. Sign in with email to create a permanent cloud backup; existing guest progress is automatically merged into your account.</p>
+      <ul class="cloud-feature-list">
+        <li>Continue on phones, laptops and other browsers.</li>
+        <li>Keep streaks, guesses, Focus usage and season progress.</li>
+        <li>Local saving still works if you temporarily lose internet.</li>
+      </ul>
+      <div class="auth-field">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+      </div>
+      <button class="btn primary" id="btnSendOtp" type="button" style="width:100%;">Send login code</button>
+      <div id="otpArea" hidden>
+        <div class="auth-field">
+          <label for="authOtp">Login code</label>
+          <input id="authOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter email code">
+        </div>
+        <button class="btn primary" id="btnVerifyOtp" type="button" style="width:100%;">Verify & sync progress</button>
+      </div>
+      <p class="auth-note" id="authMessage" role="status"></p>
+    </div>
+
+    <div id="signedInAccountView" hidden>
+      <div class="auth-status-card">
+        <div class="auth-status-title auth-success">Cloud backup active</div>
+        <div class="auth-status-sub" id="signedInEmail"></div>
+        <div class="auth-status-sub" id="cloudSyncStatus">Checking cloud progress…</div>
+      </div>
+      <p class="auth-note">This device keeps a local copy as well. When you play, changes are queued for cloud sync automatically.</p>
+      <div class="modal-actions">
+        <button class="btn primary" id="btnSyncNow" type="button">Sync now</button>
+        <button class="btn" id="btnSignOut" type="button">Sign out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalShareFallback" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareFallbackTitle">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    <h2 id="shareFallbackTitle">Copy Your Result</h2>
+    <p class="modal-sub">Clipboard access is unavailable. Select and copy the text below.</p>
+    <textarea class="share-fallback-text" id="shareFallbackText" readonly></textarea>
+  </div>
+</div>
+
+<!-- ================= DEV PANEL ================= -->
+<button id="devToggle" class="icon-btn" type="button" title="Developer tools" aria-label="Developer tools" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8a4 4 0 100 8 4 4 0 000-8z"></path><path d="M19 12a7 7 0 01-.1 1.2l2 1.5-2 3.4-2.3-.9a7 7 0 01-2 1.2L14.2 21H9.8l-.4-2.6a7 7 0 01-2-1.2l-2.3.9-2-3.4 2-1.5A7 7 0 015 12c0-.4 0-.8.1-1.2l-2-1.5 2-3.4 2.3.9a7 7 0 012-1.2L9.8 3h4.4l.4 2.6a7 7 0 012 1.2l2.3-.9 2 3.4-2 1.5c.1.4.1.8.1 1.2z"></path></svg>
+</button>
+<div id="devPanel" hidden>
+  <h3>Developer Mode</h3>
+  <label for="devDateInput">Simulate local date</label>
+  <input type="date" id="devDateInput">
+  <button class="btn" id="devApplyDate" type="button">Apply Simulated Date</button>
+  <button class="btn" id="devClearDate" type="button">Use Real Date</button>
+  <button class="btn" id="devResetProgress" type="button">Reset All Progress</button>
+  <button class="btn" id="devUnlockAll" type="button">Preview: Unlock All (session)</button>
+  <button class="btn" id="devSimulateFriday" type="button">Simulate Final Friday</button>
+  <button class="btn" id="devCompleteSeason" type="button">Simulate Season Completion</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+/* ============================================================
+   AI Wordle — application script.
+   Version 1.1 · Local-first progress with optional Supabase cloud sync.
+   This is an original five-letter word-deduction learning game.
+   ============================================================ */
+
+/* ---------------------------------------------------------
+   1. CONFIGURATION
+   --------------------------------------------------------- */
+// When false, any five-letter alphabetic guess is accepted. The check is
+// isolated in isGuessAcceptable() so a real dictionary could later be
+// plugged in without touching any other game logic.
+const REQUIRE_DICTIONARY_MATCH = false;
+
+const STORAGE_KEY = "aiWordleState";
+const STORAGE_VERSION = 2;
+const MAX_ATTEMPTS = 6;
+const WORD_LENGTH = 5;
+
+// CLOUD SAVE — replace these two placeholders after creating your Supabase project.
+// The publishable key is intentionally safe to use in browser code when RLS is enabled.
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_PUBLISHABLE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+const CLOUD_TABLE = "ai_wordle_progress";
+const CLOUD_SYNC_DEBOUNCE_MS = 700;
+const CLOUD_CONFIGURED = /^https:\/\//i.test(SUPABASE_URL) && !SUPABASE_URL.includes("YOUR_SUPABASE") &&
+  /^sb_publishable_/i.test(SUPABASE_PUBLISHABLE_KEY);
+
+// Maintenance:
+// - Change launch dates in the season and day content below.
+// - Add another complete week object to extend a season.
+// - Add another season object only when all of its content is ready.
+// - For testing, set DEV_MODE=true. DEV_OVERRIDE_DATE accepts YYYY-MM-DD,
+//   DEV_UNLOCK_ALL previews every puzzle, and the on-page panel can simulate
+//   the final Friday, season completion, or reset test data.
+// - Return all three flags to their production values below before publishing.
+const DEV_MODE = false;
+const DEV_OVERRIDE_DATE = null;
+const DEV_UNLOCK_ALL = false;
+const NEXT_SEASON_ANNOUNCEMENT = "More AI Wordle challenges are coming soon.";
+
+/* ---------------------------------------------------------
+   2. CONTENT — Season 1
+   Explicit, stable IDs are authored as literal properties
+   (not derived from array index) so persisted progress never
+   shifts if content is reordered later.
+   --------------------------------------------------------- */
+const seasons = [
+  {
+    id: "season-1",
+    name: "Season 1",
+    startDate: "2026-08-17",
+    endDate: "2026-09-25",
+    weeks: [
+      {
+        id: "season-1-week-1",
+        number: 1,
+        theme: "Using AI Well",
+        summary: "Five small habits — naming the goal, giving clear input, framing a good query, checking outputs, and keeping a human accountable — make everyday AI use more reliable.",
+        colors: { primary: "#d946ef", secondary: "#2dd4bf" },
+        days: [
+          { id: "season-1-week-1-day-1", date: "2026-08-17", word: "VALUE", clue: "Before choosing an AI tool, ask what this should create for people or the organisation.", headline: "Start with the outcome, not the tool.", lesson: "AI tools are easiest to use well when you already know what result you want. Naming the goal — a faster draft, a clearer summary, a better decision — helps you judge whether a response actually helped, rather than just sounding impressive." },
+          { id: "season-1-week-1-day-2", date: "2026-08-18", word: "INPUT", clue: "What you type or upload shapes everything an AI system gives back.", headline: "What goes in shapes what comes out.", lesson: "AI systems respond to the information and instructions you give them. Vague or incomplete details tend to produce vague or incomplete answers. Being specific about context, format and constraints usually produces a more useful result." },
+          { id: "season-1-week-1-day-3", date: "2026-08-19", word: "QUERY", clue: "The question or request you send to an AI system is called this.", headline: "A clearer question earns a clearer answer.", lesson: "How you phrase a request affects the response you get back. Adding context, examples or constraints helps an AI system understand what you actually need, instead of leaving it to guess at your intent." },
+          { id: "season-1-week-1-day-4", date: "2026-08-20", word: "CHECK", clue: "Before trusting an AI answer for something important, always do this first.", headline: "Confidence isn't the same as correctness.", lesson: "AI can produce convincing but incorrect information. Important outputs should be verified before they influence significant decisions. Treat AI responses as a useful draft, not a guaranteed fact." },
+          { id: "season-1-week-1-day-5", date: "2026-08-21", word: "HUMAN", clue: "AI can draft and suggest, but final accountability for a decision usually stays with this.", headline: "People remain responsible for the outcome.", lesson: "AI can support a decision, but someone still has to judge whether the result is appropriate, fair and correct for the situation. Keeping a person involved in meaningful decisions helps catch mistakes an AI system cannot recognise on its own." }
+        ]
+      },
+      {
+        id: "season-1-week-2",
+        number: 2,
+        theme: "How AI Works",
+        summary: "Underneath the conversation is a trained model predicting likely text from tokens, shaped entirely by its training data and often paired with external tools to take real action.",
+        colors: { primary: "#8b5cf6", secondary: "#fb923c" },
+        days: [
+          { id: "season-1-week-2-day-1", date: "2026-08-24", word: "MODEL", clue: "This is the trained system that actually generates an AI response.", headline: "It's a model, not a mind.", lesson: "An AI model is a system built from patterns in data, not a thinking being. It predicts a likely output based on training rather than understanding a situation the way a person does. Keeping that in mind sets more realistic expectations." },
+          { id: "season-1-week-2-day-2", date: "2026-08-25", word: "TRAIN", clue: "AI systems learn their patterns by doing this on large amounts of example data.", headline: "Patterns come from examples, not experience.", lesson: "AI systems build their behaviour by processing large collections of examples during training, adjusting internal patterns based on what appears often. They do not learn from lived experience — only from the data they were shown." },
+          { id: "season-1-week-2-day-3", date: "2026-08-26", word: "LEARN", clue: "The process by which a model's patterns are shaped from data is called this.", headline: "Learning here means pattern-fitting.", lesson: "When people say an AI system 'learns', it usually means its internal patterns were adjusted using data, not that it understands concepts. The quality and range of that data strongly shapes what the system can and cannot do well." },
+          { id: "season-1-week-2-day-4", date: "2026-08-27", word: "TOKEN", clue: "Text is broken into small chunks like these before an AI model processes it.", headline: "Words are split before they're processed.", lesson: "AI language systems often break text into smaller pieces, then predict the next piece step by step. This is one reason very long or unusual inputs can sometimes produce less reliable results." },
+          { id: "season-1-week-2-day-5", date: "2026-08-28", word: "TOOLS", clue: "AI can be connected to external ones so it can take real actions, not just talk.", headline: "AI is often just one part of a system.", lesson: "Many AI products combine a model with other software — search, calculators, databases — to complete real tasks. The model usually just predicts text; surrounding tools give it a way to act on that prediction." }
+        ]
+      },
+      {
+        id: "season-1-week-3",
+        number: 3,
+        theme: "Trust and Accuracy",
+        summary: "AI estimates likely answers rather than knowing the truth, so confident-sounding errors happen — which is why claims deserve independent verification before they matter.",
+        colors: { primary: "#14b8a6", secondary: "#f472b6" },
+        days: [
+          { id: "season-1-week-3-day-1", date: "2026-08-31", word: "TRUST", clue: "This should be earned gradually as an AI tool proves reliable for a specific task.", headline: "Trust is earned per task, not overall.", lesson: "An AI system can be reliable for one type of task and weak at another. Building appropriate confidence means testing outputs against known answers over time, rather than assuming a tool is either always right or always wrong." },
+          { id: "season-1-week-3-day-2", date: "2026-09-01", word: "TRUTH", clue: "AI does not have a built-in sense of this — it estimates likely answers.", headline: "Likely isn't the same as true.", lesson: "AI systems generate the most statistically likely response, not necessarily the most accurate one. They have no internal way to confirm facts, so plausible-sounding text can still be wrong. Independent verification remains important." },
+          { id: "season-1-week-3-day-3", date: "2026-09-02", word: "ERROR", clue: "AI can produce a confident but incorrect statement — this is the general name for that.", headline: "Confident mistakes still happen.", lesson: "AI systems can produce fluent, well-structured answers that are simply wrong. These mistakes can be harder to notice than obvious ones because the response sounds authoritative. Reviewing key facts helps catch them before they cause harm." },
+          { id: "season-1-week-3-day-4", date: "2026-09-03", word: "FALSE", clue: "An AI system can state this confidently while sounding completely certain.", headline: "Certainty in tone isn't proof.", lesson: "AI responses can sound assured regardless of whether the content is accurate. Tone is generated the same way as the rest of the text, so it should never be treated as evidence that a claim is correct." },
+          { id: "season-1-week-3-day-5", date: "2026-09-04", word: "FACTS", clue: "For anything that matters, check an AI's claims against these from a reliable source.", headline: "Verify claims against a reliable source.", lesson: "Before acting on information from an AI system, especially for important decisions, compare it against a trustworthy reference. This habit catches the confident errors that AI tools can occasionally produce." }
+        ]
+      },
+      {
+        id: "season-1-week-4",
+        number: 4,
+        theme: "Risk and Responsibility",
+        summary: "Responsible AI use means weighing risks upfront, following clear rules, keeping a named owner accountable, auditing past decisions, and limiting how much authority a system is given.",
+        colors: { primary: "#f59e0b", secondary: "#f43f5e" },
+        days: [
+          { id: "season-1-week-4-day-1", date: "2026-09-07", word: "RISKS", clue: "Consider these — privacy, bias, safety — before relying on AI for something important.", headline: "Think ahead about what could go wrong.", lesson: "Using AI well means considering what could go wrong before relying on it, including privacy exposure, unfair bias in outputs, or safety issues. Weighing these upfront helps decide how much oversight a task actually needs." },
+          { id: "season-1-week-4-day-2", date: "2026-09-08", word: "RULES", clue: "Organisations often set these to define acceptable ways to use AI tools.", headline: "Good use starts with clear boundaries.", lesson: "Many workplaces define acceptable AI use through written guidance covering data handling, disclosure and review. Following these boundaries helps prevent avoidable problems and keeps AI use consistent across a team." },
+          { id: "season-1-week-4-day-3", date: "2026-09-09", word: "OWNER", clue: "Every AI-assisted decision needs one clearly responsible person, even if AI helped produce it.", headline: "Someone must be answerable for the result.", lesson: "Even when AI contributes to a decision, a specific person or role should remain answerable for the outcome. Diffusing responsibility across a system makes it harder to fix mistakes or learn from them." },
+          { id: "season-1-week-4-day-4", date: "2026-09-10", word: "AUDIT", clue: "Reviewing past AI-assisted decisions afterwards is a useful form of this.", headline: "Look back, not just forward.", lesson: "Periodically reviewing how AI was used and what it produced helps identify patterns of error or unintended bias. This kind of review turns individual mistakes into lessons that improve future use." },
+          { id: "season-1-week-4-day-5", date: "2026-09-11", word: "LIMIT", clue: "Set a clear one on how much unsupervised authority an AI system is given.", headline: "Define how much authority AI actually gets.", lesson: "Deciding in advance how much independent action an AI system is allowed to take — and where a person must approve first — reduces the chance of it causing harm before anyone notices." }
+        ]
+      },
+      {
+        id: "season-1-week-5",
+        number: 5,
+        theme: "Data and Privacy",
+        summary: "Good AI use depends on clean data, masking sensitive details, sharing only what's needed, granting minimal permissions, and keeping ordinary security habits in place.",
+        colors: { primary: "#10b981", secondary: "#a3e635" },
+        days: [
+          { id: "season-1-week-5-day-1", date: "2026-09-14", word: "CLEAN", clue: "AI outputs are only as good as the quality of the data behind them — data should be this.", headline: "Messy data makes unreliable AI.", lesson: "AI systems reflect the data used to build or prompt them. Data full of errors, gaps or outdated information tends to produce unreliable outputs. Reviewing data quality is a practical way to improve results." },
+          { id: "season-1-week-5-day-2", date: "2026-09-15", word: "MASKS", clue: "Hiding or replacing sensitive details before sharing data with an AI tool is called this.", headline: "Hide what doesn't need to be seen.", lesson: "Removing or disguising sensitive identifying details before giving data to an AI tool reduces privacy risk if that data is stored, logged or reused later. This habit matters even when a tool seems trustworthy." },
+          { id: "season-1-week-5-day-3", date: "2026-09-16", word: "SHARE", clue: "Think carefully about what personal or confidential information you do this with an AI tool.", headline: "Only share what's actually needed.", lesson: "Before pasting information into an AI tool, consider whether it is personal, confidential or unnecessary for the task. Sharing only what is required limits exposure if that data is later stored or exposed." },
+          { id: "season-1-week-5-day-4", date: "2026-09-17", word: "GRANT", clue: "Only do this for the access an AI system truly needs to complete its task.", headline: "Give access, not everything.", lesson: "AI tools and the systems connected to them should receive only the permissions required for their specific task. Broad, unnecessary access increases the damage possible if something goes wrong or is misused." },
+          { id: "season-1-week-5-day-5", date: "2026-09-18", word: "GUARD", clue: "Basic security habits still matter when adding AI tools into a workflow.", headline: "AI adds a new door to secure.", lesson: "Connecting AI tools to accounts, files or systems introduces new ways for data to be exposed. Ordinary security habits — strong access controls, monitoring and caution — remain essential once AI is part of a workflow." }
+        ]
+      },
+      {
+        id: "season-1-week-6",
+        number: 6,
+        theme: "Humans + AI",
+        summary: "AI widens options and speeds up drafts, but people still supply judgement, teamwork, oversight and a clear sense of the goals AI should actually serve.",
+        colors: { primary: "#c026d3", secondary: "#fb7185" },
+        days: [
+          { id: "season-1-week-6-day-1", date: "2026-09-21", word: "JUDGE", clue: "AI can suggest options, but a person still needs to do this about what's appropriate.", headline: "Judgement stays a human responsibility.", lesson: "AI can surface options and information quickly, but deciding what is appropriate, fair or wise for a specific situation still requires human judgement, shaped by context AI usually cannot fully see." },
+          { id: "season-1-week-6-day-2", date: "2026-09-22", word: "TEAMS", clue: "AI works best as part of one, supporting people rather than replacing their input.", headline: "AI supports teams, not replaces them.", lesson: "The most reliable AI use tends to combine machine speed with human context, values and accountability. Treating AI as a contributing member of a team, rather than an independent decision-maker, keeps outcomes grounded." },
+          { id: "season-1-week-6-day-3", date: "2026-09-23", word: "IDEAS", clue: "AI can help generate a wide range of these quickly, ready for human refinement.", headline: "AI can widen options, not choose them.", lesson: "AI is often strong at producing many possible directions quickly. People remain essential for selecting, refining and adapting those options to fit real constraints, values and audiences that AI cannot fully judge." },
+          { id: "season-1-week-6-day-4", date: "2026-09-24", word: "WATCH", clue: "Ongoing human oversight of AI systems in use is sometimes described this way.", headline: "Oversight doesn't end at launch.", lesson: "AI systems can behave differently as data, usage or context changes over time. Continued human oversight after deployment helps catch problems that were not visible during initial testing." },
+          { id: "season-1-week-6-day-5", date: "2026-09-25", word: "GOALS", clue: "The final lesson of the season: keep AI use aligned with clear human ones.", headline: "Keep AI pointed at human goals.", lesson: "AI is most useful when it stays clearly aimed at goals people actually care about, with regular human checks along the way. Practical AI literacy means using these tools deliberately, verifying outputs, and keeping people accountable for what happens next." }
+        ]
+      }
+    ]
+  }
+];
+
+/* ---------------------------------------------------------
+   3. LOCAL DATE HELPERS
+   All date handling uses local calendar components (getFullYear /
+   getMonth / getDate) and manual y/m/d construction. `new
+   Date("YYYY-MM-DD")` is never used because that form is parsed as
+   UTC midnight and can land on the wrong Australian calendar day.
+   --------------------------------------------------------- */
+function partsFromDateString(s) {
+  // "2026-08-17" -> {y:2026, m:8, d:17} without any Date parsing of the string.
+  const bits = s.split("-");
+  return { y: Number(bits[0]), m: Number(bits[1]), d: Number(bits[2]) };
+}
+function localDateFromParts(y, m, d) {
+  return new Date(y, m - 1, d); // local time constructor, not string parsing
+}
+function dateKeyFromParts(y, m, d) {
+  return y * 10000 + m * 100 + d; // integer key, safe to compare
+}
+function dateKeyFromString(s) {
+  const p = partsFromDateString(s);
+  return dateKeyFromParts(p.y, p.m, p.d);
+}
+function todayParts() {
+  const now = simulatedDate || new Date();
+  return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+}
+function todayKey() {
+  const p = todayParts();
+  return dateKeyFromParts(p.y, p.m, p.d);
+}
+function todayWeekdayIndex() {
+  // 0 = Sunday ... 6 = Saturday, based on local date components.
+  const p = todayParts();
+  return localDateFromParts(p.y, p.m, p.d).getDay();
+}
+function isWeekendToday() {
+  const wd = todayWeekdayIndex();
+  return wd === 0 || wd === 6;
+}
+function formatDateKeyLong(key) {
+  const y = Math.floor(key / 10000);
+  const m = Math.floor((key % 10000) / 100);
+  const d = key % 100;
+  const dt = localDateFromParts(y, m, d);
+  return dt.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+// Developer-mode simulated "today" override (in-memory only; never persisted
+// as part of real game state).
+let simulatedDate = DEV_MODE && DEV_OVERRIDE_DATE
+  ? localDateFromParts(partsFromDateString(DEV_OVERRIDE_DATE).y, partsFromDateString(DEV_OVERRIDE_DATE).m, partsFromDateString(DEV_OVERRIDE_DATE).d)
+  : null;
+
+/* ---------------------------------------------------------
+   4. CONTENT FLATTENING + STARTUP VALIDATION
+   --------------------------------------------------------- */
+let challenges = [];      // flattened, chronologically ordered challenge records
+let challengesById = {};  // id -> challenge record
+let weeksFlat = [];       // flattened week records with resolved challenge refs
+
+function buildContent() {
+  const errors = [];
+  const seenIds = new Set();
+  const seenWords = new Set();
+  challenges = [];
+  challengesById = {};
+  weeksFlat = [];
+
+  seasons.forEach(season => {
+    if (!/^season-\d+$/.test(season.id)) errors.push("Invalid season id: " + season.id);
+    if (seenIds.has(season.id)) errors.push("Duplicate content id: " + season.id);
+    seenIds.add(season.id);
+    if (!season.name || !season.startDate || !season.endDate) errors.push("Incomplete season: " + season.id);
+    season.weeks.forEach(week => {
+      if (!/^season-\d+-week-\d+$/.test(week.id)) errors.push("Invalid week id: " + week.id);
+      if (seenIds.has(week.id)) errors.push("Duplicate content id: " + week.id);
+      seenIds.add(week.id);
+      if (week.days.length !== 5) errors.push("Week " + week.id + " does not have exactly 5 days");
+      if (!week.theme || !week.summary) errors.push("Missing theme content for " + week.id);
+      if (!week.colors || !week.colors.primary || !week.colors.secondary) errors.push("Missing colours for " + week.id);
+
+      week.days.forEach((day, dayIdx) => {
+        // Validate content at startup — do not silently allow invalid answers.
+        if (!/^[A-Z]{5}$/.test(day.word)) {
+          console.error("Invalid AI Wordle answer:", day.word, "in", day.id);
+          errors.push("Invalid answer for " + day.id + ": " + day.word);
+        }
+        if (!/^season-\d+-week-\d+-day-\d+$/.test(day.id)) {
+          errors.push("Invalid day id: " + day.id);
+        }
+        if (seenIds.has(day.id)) errors.push("Duplicate challenge id: " + day.id);
+        seenIds.add(day.id);
+        if (seenWords.has(day.word)) {
+          errors.push("Duplicate AI Wordle answer: " + day.word);
+        }
+        seenWords.add(day.word);
+        if (!day.clue || !day.headline || !day.lesson) errors.push("Missing learning content for " + day.id);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day.date)) errors.push("Invalid date format for " + day.id);
+
+        const dateParts = partsFromDateString(day.date);
+        const localDate = localDateFromParts(dateParts.y, dateParts.m, dateParts.d);
+        if (localDate.getFullYear() !== dateParts.y || localDate.getMonth() + 1 !== dateParts.m || localDate.getDate() !== dateParts.d) {
+          errors.push("Invalid calendar date for " + day.id);
+        }
+        if (localDate.getDay() !== dayIdx + 1) errors.push("Challenge is not on its expected weekday: " + day.id);
+        const record = {
+          id: day.id,
+          seasonId: season.id,
+          seasonName: season.name,
+          weekId: week.id,
+          weekNumber: week.number,
+          weekTheme: week.theme,
+          weekSummary: week.summary,
+          weekColors: week.colors,
+          dayIndex: dayIdx, // 0-4, Mon-Fri
+          weekdayName: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][dayIdx],
+          weekdayShort: ["MON", "TUE", "WED", "THU", "FRI"][dayIdx],
+          date: day.date,
+          dateKey: dateKeyFromParts(dateParts.y, dateParts.m, dateParts.d),
+          word: day.word,
+          clue: day.clue,
+          headline: day.headline,
+          lesson: day.lesson
+        };
+        challenges.push(record);
+      });
+    });
+  });
+
+  challenges.sort((a, b) => a.dateKey - b.dateKey);
+  challenges.forEach(c => { challengesById[c.id] = c; });
+
+  // Build flattened weeks (grouped, in original order) for nav + progress.
+  const weekMap = new Map();
+  challenges.forEach(c => {
+    if (!weekMap.has(c.weekId)) {
+      weekMap.set(c.weekId, {
+        id: c.weekId, seasonId: c.seasonId, weekNumber: c.weekNumber,
+        theme: c.weekTheme, summary: c.weekSummary, colors: c.weekColors, dayIds: []
+      });
+    }
+    weekMap.get(c.weekId).dayIds.push(c.id);
+  });
+  weeksFlat = Array.from(weekMap.values());
+
+  const seasonOne = seasons.find(s => s.id === "season-1");
+  if (!seasonOne || seasonOne.startDate !== "2026-08-17" || seasonOne.endDate !== "2026-09-25") {
+    errors.push("Season 1 boundaries must be 2026-08-17 to 2026-09-25");
+  }
+  const seasonOneChallenges = challenges.filter(c => c.seasonId === "season-1");
+  if (seasonOneChallenges.length !== 30) errors.push("Season 1 must contain exactly 30 challenges");
+  if (seasonOneChallenges[0] && seasonOneChallenges[0].date !== "2026-08-17") errors.push("Season 1 must begin on 2026-08-17");
+  if (seasonOneChallenges[29] && seasonOneChallenges[29].date !== "2026-09-25") errors.push("Season 1 must end on 2026-09-25");
+
+  if (errors.length) {
+    console.error("AI Wordle content validation failed:", errors);
+  }
+  return errors;
+}
+
+/* ---------------------------------------------------------
+   5. STORAGE (versioned, with graceful in-memory fallback)
+   --------------------------------------------------------- */
+let memoryFallbackStore = null; // used if localStorage is unavailable
+let usingMemoryFallback = false;
+
+function storageAvailable() {
+  try {
+    const testKey = "__aiWordleTest__";
+    window.localStorage.setItem(testKey, "1");
+    window.localStorage.removeItem(testKey);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function defaultState() {
+  return {
+    version: STORAGE_VERSION,
+    challengeStates: {} // id -> { guesses, completed, won, attempts, completedDateKey, focusPosition }
+  };
+}
+
+function sanitizeLoadedState(value) {
+  const clean = defaultState();
+  if (!value || typeof value !== "object" || ![1, STORAGE_VERSION].includes(value.version) ||
+      !value.challengeStates || typeof value.challengeStates !== "object" || Array.isArray(value.challengeStates)) {
+    return clean;
+  }
+  Object.entries(value.challengeStates).forEach(([id, candidate]) => {
+    if (!candidate || typeof candidate !== "object") return;
+    const guesses = Array.isArray(candidate.guesses)
+      ? candidate.guesses.filter(g => typeof g === "string" && /^[A-Z]{5}$/.test(g)).slice(0, MAX_ATTEMPTS)
+      : [];
+    const completed = candidate.completed === true;
+    clean.challengeStates[id] = {
+      guesses,
+      completed,
+      won: completed && candidate.won === true,
+      attempts: completed ? Math.min(Math.max(Number(candidate.attempts) || guesses.length, 1), MAX_ATTEMPTS) : 0,
+      completedDateKey: Number.isInteger(candidate.completedDateKey) ? candidate.completedDateKey : null,
+      focusPosition: Number.isInteger(candidate.focusPosition) && candidate.focusPosition >= 0 && candidate.focusPosition < WORD_LENGTH
+        ? candidate.focusPosition
+        : null
+    };
+  });
+  return clean;
+}
+
+function loadState() {
+  if (!storageAvailable()) {
+    usingMemoryFallback = true;
+    memoryFallbackStore = memoryFallbackStore || defaultState();
+    return memoryFallbackStore;
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || ![1, STORAGE_VERSION].includes(parsed.version)) {
+      // Unknown/older schema — fail gracefully rather than crash.
+      console.warn("AI Wordle: stored progress used an unrecognised schema; starting fresh.");
+      return defaultState();
+    }
+    return sanitizeLoadedState(parsed);
+  } catch (e) {
+    console.warn("AI Wordle: could not read saved progress, starting fresh.", e);
+    usingMemoryFallback = true;
+    memoryFallbackStore = memoryFallbackStore || defaultState();
+    return memoryFallbackStore;
+  }
+}
+
+function saveState(options = {}) {
+  if (usingMemoryFallback) {
+    memoryFallbackStore = state;
+  } else {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.warn("AI Wordle: could not persist progress (storage unavailable). Continuing in-memory only.", e);
+      usingMemoryFallback = true;
+      memoryFallbackStore = state;
+    }
+  }
+  if (!options.skipCloud) queueCloudSync();
+}
+
+let state = loadState();
+
+function reconcileStateWithContent() {
+  const knownStates = {};
+  Object.entries(state.challengeStates).forEach(([id, challengeState]) => {
+    if (challengesById[id]) knownStates[id] = challengeState;
+  });
+  state.challengeStates = knownStates;
+}
+
+function getChallengeState(id) {
+  return state.challengeStates[id] || null;
+}
+function ensureChallengeState(id) {
+  if (!state.challengeStates[id]) {
+    state.challengeStates[id] = {
+      guesses: [], completed: false, won: false, attempts: 0, completedDateKey: null, focusPosition: null
+    };
+  }
+  return state.challengeStates[id];
+}
+
+/* ---------------------------------------------------------
+   6. CLOUD SAVE (Supabase, local-first)
+   --------------------------------------------------------- */
+let cloudClient = null;
+let cloudUser = null;
+let cloudSyncTimer = null;
+let cloudSyncInFlight = false;
+let cloudSyncQueued = false;
+let cloudHydrating = false;
+let cloudLastSyncedAt = null;
+let pendingOtpEmail = "";
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function chooseCompletedState(a, b) {
+  if (a.won !== b.won) return a.won ? a : b;
+  if (a.won && b.won) {
+    const aa = Number(a.attempts) || (a.guesses || []).length || MAX_ATTEMPTS;
+    const ba = Number(b.attempts) || (b.guesses || []).length || MAX_ATTEMPTS;
+    return aa <= ba ? a : b;
+  }
+  return (a.guesses || []).length >= (b.guesses || []).length ? a : b;
+}
+
+function mergeChallengeProgress(localCandidate, cloudCandidate) {
+  const a = localCandidate ? sanitizeLoadedState({ version: STORAGE_VERSION, challengeStates: { x: localCandidate } }).challengeStates.x : null;
+  const b = cloudCandidate ? sanitizeLoadedState({ version: STORAGE_VERSION, challengeStates: { x: cloudCandidate } }).challengeStates.x : null;
+  if (!a) return b ? cloneJson(b) : null;
+  if (!b) return cloneJson(a);
+
+  let base;
+  if (a.completed && b.completed) base = chooseCompletedState(a, b);
+  else if (a.completed !== b.completed) base = a.completed ? a : b;
+  else base = (a.guesses || []).length >= (b.guesses || []).length ? a : b;
+
+  const merged = cloneJson(base);
+  if (!Number.isInteger(merged.focusPosition)) {
+    if (Number.isInteger(a.focusPosition)) merged.focusPosition = a.focusPosition;
+    else if (Number.isInteger(b.focusPosition)) merged.focusPosition = b.focusPosition;
+  }
+  if (a.completed && b.completed) {
+    const dates = [a.completedDateKey, b.completedDateKey].filter(Number.isInteger);
+    if (dates.length) merged.completedDateKey = Math.min(...dates);
+  }
+  return merged;
+}
+
+function mergeStates(localState, cloudState) {
+  const localClean = sanitizeLoadedState(localState);
+  const cloudClean = sanitizeLoadedState(cloudState);
+  const merged = defaultState();
+  const ids = new Set([
+    ...Object.keys(localClean.challengeStates),
+    ...Object.keys(cloudClean.challengeStates)
+  ]);
+  ids.forEach(id => {
+    const value = mergeChallengeProgress(localClean.challengeStates[id], cloudClean.challengeStates[id]);
+    if (value) merged.challengeStates[id] = value;
+  });
+  return merged;
+}
+
+function formatSyncTime(date) {
+  if (!date) return "Not synced yet";
+  try { return "Last synced " + date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); }
+  catch (e) { return "Last synced recently"; }
+}
+
+function setCloudUi(status, message) {
+  const dot = document.getElementById("headerSyncDot");
+  const label = document.getElementById("headerAccountLabel");
+  const detail = document.getElementById("cloudSyncStatus");
+  if (dot) dot.className = "sync-dot " + status;
+  if (label) {
+    if (cloudUser) label.textContent = "Saved";
+    else label.textContent = "Save progress";
+  }
+  if (detail) detail.textContent = message || formatSyncTime(cloudLastSyncedAt);
+}
+
+function updateAccountView() {
+  const notConfigured = document.getElementById("cloudNotConfigured");
+  const signedOut = document.getElementById("signedOutAccountView");
+  const signedIn = document.getElementById("signedInAccountView");
+  if (!notConfigured || !signedOut || !signedIn) return;
+
+  notConfigured.hidden = CLOUD_CONFIGURED;
+  signedOut.hidden = !CLOUD_CONFIGURED || !!cloudUser;
+  signedIn.hidden = !CLOUD_CONFIGURED || !cloudUser;
+  document.getElementById("btnSendOtp").disabled = !CLOUD_CONFIGURED;
+  if (cloudUser) {
+    document.getElementById("signedInEmail").textContent = cloudUser.email || "Signed-in account";
+    setCloudUi(navigator.onLine ? "synced" : "offline", navigator.onLine ? formatSyncTime(cloudLastSyncedAt) : "Offline — local changes will sync when connection returns.");
+  } else {
+    setCloudUi("offline", CLOUD_CONFIGURED ? "Sign in to enable cloud backup." : "Cloud save is not configured yet.");
+  }
+}
+
+function queueCloudSync() {
+  if (!CLOUD_CONFIGURED || !cloudClient || !cloudUser || cloudHydrating) return;
+  cloudSyncQueued = true;
+  window.clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = window.setTimeout(() => pushStateToCloud(), CLOUD_SYNC_DEBOUNCE_MS);
+}
+
+async function pushStateToCloud(options = {}) {
+  if (!CLOUD_CONFIGURED || !cloudClient || !cloudUser) return false;
+  if (!navigator.onLine) {
+    setCloudUi("offline", "Offline — progress is safe locally and will sync later.");
+    return false;
+  }
+  if (cloudSyncInFlight) {
+    cloudSyncQueued = true;
+    return false;
+  }
+  cloudSyncInFlight = true;
+  cloudSyncQueued = false;
+  setCloudUi("syncing", "Syncing progress…");
+  try {
+    const payload = {
+      user_id: cloudUser.id,
+      state: sanitizeLoadedState(state),
+      state_version: STORAGE_VERSION,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await cloudClient.from(CLOUD_TABLE).upsert(payload, { onConflict: "user_id" });
+    if (error) throw error;
+    cloudLastSyncedAt = new Date();
+    setCloudUi("synced", formatSyncTime(cloudLastSyncedAt));
+    if (options.toastOnSuccess) toast("Progress synced to cloud");
+    return true;
+  } catch (error) {
+    console.warn("AI Wordle cloud sync failed:", error);
+    setCloudUi("error", "Cloud sync failed. Your progress is still saved on this device.");
+    if (options.toastOnError) toast("Cloud sync failed — local progress is safe", 3600);
+    return false;
+  } finally {
+    cloudSyncInFlight = false;
+    if (cloudSyncQueued) queueCloudSync();
+  }
+}
+
+async function pullAndMergeCloudProgress() {
+  if (!CLOUD_CONFIGURED || !cloudClient || !cloudUser || !navigator.onLine) return;
+  cloudHydrating = true;
+  setCloudUi("syncing", "Merging local and cloud progress…");
+  try {
+    const { data, error } = await cloudClient
+      .from(CLOUD_TABLE)
+      .select("state, state_version, updated_at")
+      .eq("user_id", cloudUser.id)
+      .maybeSingle();
+    if (error) throw error;
+
+    if (data && data.state) {
+      state = mergeStates(state, data.state);
+      reconcileStateWithContent();
+      saveState({ skipCloud: true });
+      if (data.updated_at) cloudLastSyncedAt = new Date(data.updated_at);
+      bootstrapSelection();
+    }
+  } catch (error) {
+    console.warn("AI Wordle cloud restore failed:", error);
+    setCloudUi("error", "Could not read cloud progress. Local progress remains available.");
+  } finally {
+    cloudHydrating = false;
+  }
+  await pushStateToCloud();
+}
+
+async function sendLoginCode() {
+  if (!CLOUD_CONFIGURED || !cloudClient) return;
+  const emailInput = document.getElementById("authEmail");
+  const message = document.getElementById("authMessage");
+  const email = (emailInput.value || "").trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    message.className = "auth-note auth-error";
+    message.textContent = "Enter a valid email address.";
+    return;
+  }
+  document.getElementById("btnSendOtp").disabled = true;
+  message.className = "auth-note";
+  message.textContent = "Sending your login code…";
+  try {
+    const { error } = await cloudClient.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: true }
+    });
+    if (error) throw error;
+    pendingOtpEmail = email;
+    document.getElementById("otpArea").hidden = false;
+    message.className = "auth-note auth-success";
+    message.textContent = "Code sent. Check your inbox, enter the code here, then verify.";
+    document.getElementById("authOtp").focus();
+  } catch (error) {
+    console.warn("AI Wordle sign-in email failed:", error);
+    message.className = "auth-note auth-error";
+    message.textContent = error.message || "Could not send the login code. Please try again.";
+  } finally {
+    document.getElementById("btnSendOtp").disabled = false;
+  }
+}
+
+async function verifyLoginCode() {
+  if (!CLOUD_CONFIGURED || !cloudClient) return;
+  const message = document.getElementById("authMessage");
+  const token = (document.getElementById("authOtp").value || "").trim();
+  const email = pendingOtpEmail || (document.getElementById("authEmail").value || "").trim().toLowerCase();
+  if (!email || !/^\d{6,8}$/.test(token)) {
+    message.className = "auth-note auth-error";
+    message.textContent = "Enter the login code from your email.";
+    return;
+  }
+  document.getElementById("btnVerifyOtp").disabled = true;
+  message.className = "auth-note";
+  message.textContent = "Verifying…";
+  try {
+    const { data, error } = await cloudClient.auth.verifyOtp({ email, token, type: "email" });
+    if (error) throw error;
+    cloudUser = data.user || (data.session && data.session.user) || null;
+    message.textContent = "";
+    updateAccountView();
+    await pullAndMergeCloudProgress();
+    toast("Signed in — progress backed up");
+    closeModal("modalAccount", true);
+  } catch (error) {
+    console.warn("AI Wordle OTP verification failed:", error);
+    message.className = "auth-note auth-error";
+    message.textContent = error.message || "That code could not be verified.";
+  } finally {
+    document.getElementById("btnVerifyOtp").disabled = false;
+  }
+}
+
+async function signOutCloud() {
+  if (!cloudClient) return;
+  await pushStateToCloud();
+  const { error } = await cloudClient.auth.signOut();
+  if (error) {
+    toast("Could not sign out");
+    return;
+  }
+  cloudUser = null;
+  cloudLastSyncedAt = null;
+  updateAccountView();
+  toast("Signed out — local progress remains on this device");
+}
+
+async function initCloudSync() {
+  updateAccountView();
+  if (!CLOUD_CONFIGURED) return;
+  if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    setCloudUi("error", "Cloud library could not load. Local saving still works.");
+    return;
+  }
+  try {
+    cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    const { data } = await cloudClient.auth.getSession();
+    cloudUser = data && data.session ? data.session.user : null;
+    updateAccountView();
+    if (cloudUser) await pullAndMergeCloudProgress();
+
+    cloudClient.auth.onAuthStateChange((event, session) => {
+      const nextUser = session ? session.user : null;
+      const changedUser = (nextUser && (!cloudUser || nextUser.id !== cloudUser.id)) || (!nextUser && cloudUser);
+      cloudUser = nextUser;
+      updateAccountView();
+      if (changedUser && cloudUser && event === "SIGNED_IN") {
+        window.setTimeout(() => pullAndMergeCloudProgress(), 0);
+      }
+    });
+  } catch (error) {
+    console.warn("AI Wordle cloud initialization failed:", error);
+    setCloudUi("error", "Cloud save is unavailable. Local saving still works.");
+  }
+}
+
+window.addEventListener("online", () => {
+  if (cloudUser) {
+    setCloudUi("syncing", "Back online — syncing…");
+    pushStateToCloud();
+  }
+});
+window.addEventListener("offline", () => {
+  if (cloudUser) setCloudUi("offline", "Offline — local progress will sync when connection returns.");
+});
+
+/* ---------------------------------------------------------
+   6. UNLOCK LOGIC
+   A challenge is unlocked once its calendar date has arrived, compared
+   using local date-only integer keys. This single rule reproduces every
+   example in the brief: weekdays unlock progressively through the week,
+   and weekends never unlock anything new because no challenge is dated
+   on a Saturday or Sunday.
+   --------------------------------------------------------- */
+function isUnlocked(challenge) {
+  return challenge.dateKey <= todayKey() || devForceUnlockAll;
+}
+let devForceUnlockAll = DEV_MODE && DEV_UNLOCK_ALL; // session-only preview toggle, never persisted
+
+function isCompleted(challenge) {
+  const cs = getChallengeState(challenge.id);
+  return !!(cs && cs.completed);
+}
+function isPlayed(challenge) {
+  const cs = getChallengeState(challenge.id);
+  return !!(cs && cs.guesses && cs.guesses.length > 0);
+}
+
+function getUnlockedChallenges() {
+  return challenges.filter(isUnlocked);
+}
+
+/* ---------------------------------------------------------
+   7. DEFAULT CHALLENGE SELECTION
+   - Exact date match (if unlocked) wins.
+   - On weekends: latest available INCOMPLETE challenge, else latest
+     available overall.
+   - Otherwise (before season start, after season end, or any other gap):
+     latest available challenge.
+   --------------------------------------------------------- */
+function getDefaultChallenge() {
+  const key = todayKey();
+  const exact = challenges.find(c => c.dateKey === key && isUnlocked(c));
+  if (exact) return exact;
+
+  const unlocked = getUnlockedChallenges().slice().sort((a, b) => a.dateKey - b.dateKey);
+  if (unlocked.length === 0) return null; // prelaunch — nothing unlocked yet
+
+  if (isWeekendToday()) {
+    const incomplete = unlocked.filter(c => !isCompleted(c));
+    if (incomplete.length) return incomplete[incomplete.length - 1];
+    return unlocked[unlocked.length - 1];
+  }
+  return unlocked[unlocked.length - 1];
+}
+
+/* ---------------------------------------------------------
+   8. APP PHASE (prelaunch / active / season-complete / ended)
+   --------------------------------------------------------- */
+function getAppPhase() {
+  const season = seasons[0];
+  const key = todayKey();
+  const startKey = dateKeyFromString(season.startDate);
+  const endKey = dateKeyFromString(season.endDate);
+  const allCompleted = challenges.every(c => isCompleted(c));
+
+  if (allCompleted) return "season-complete";
+  if (key < startKey) return "prelaunch";
+  if (key > endKey) return "ended-incomplete";
+  return "active";
+}
+
+/* ---------------------------------------------------------
+   9. DERIVED STATS (computed from challenge states — never stored
+   separately, so they can never drift out of sync).
+   --------------------------------------------------------- */
+function computeStats() {
+  const ordered = challenges; // already chronological
+  let played = 0, completed = 0, won = 0, winningGuessTotal = 0;
+  const distribution = [0, 0, 0, 0, 0, 0];
+
+  ordered.forEach(c => {
+    if (isPlayed(c)) played++;
+    const cs = getChallengeState(c.id);
+    if (cs && cs.completed) {
+      completed++;
+      if (cs.won) {
+        won++;
+        winningGuessTotal += cs.attempts;
+        const idx = Math.min(Math.max(cs.attempts, 1), 6) - 1;
+        distribution[idx]++;
+      }
+    }
+  });
+
+  const winPercent = played > 0 ? Math.round((won / played) * 100) : 0;
+
+  // Streak: consecutive completed challenges, in chronological release
+  // order, restricted to unlocked challenges only. Weekends are ignored
+  // automatically because no challenge falls on them.
+  const unlockedOrdered = getUnlockedChallenges().slice().sort((a, b) => a.dateKey - b.dateKey);
+  let currentStreak = 0;
+  for (let i = unlockedOrdered.length - 1; i >= 0; i--) {
+    if (isCompleted(unlockedOrdered[i])) currentStreak++;
+    else break;
+  }
+  let maxStreak = 0, run = 0;
+  unlockedOrdered.forEach(c => {
+    if (isCompleted(c)) { run++; maxStreak = Math.max(maxStreak, run); }
+    else run = 0;
+  });
+
+  const averageGuesses = won > 0 ? (winningGuessTotal / won).toFixed(1) : null;
+  return { played, completed, won, winPercent, averageGuesses, distribution, currentStreak, maxStreak };
+}
+
+/* ---------------------------------------------------------
+   10. DUPLICATE-LETTER-SAFE GUESS EVALUATION
+   Two-pass algorithm:
+     Pass 1: mark exact-position matches, and tally remaining
+             (unmatched) answer letters.
+     Pass 2: for each non-exact guess letter, mark "present" only if
+             the remaining tally for that letter is still > 0, then
+             decrement the tally; otherwise mark "absent".
+   This correctly handles repeated letters in both the guess and the
+   answer instead of naive answer.includes(letter) checks.
+   --------------------------------------------------------- */
+function evaluateGuess(guess, answer) {
+  const result = new Array(WORD_LENGTH).fill("absent");
+  const remaining = {};
+
+  for (let i = 0; i < WORD_LENGTH; i++) {
+    if (guess[i] === answer[i]) {
+      result[i] = "exact";
+    } else {
+      remaining[answer[i]] = (remaining[answer[i]] || 0) + 1;
+    }
+  }
+  for (let i = 0; i < WORD_LENGTH; i++) {
+    if (result[i] === "exact") continue;
+    const letter = guess[i];
+    if (remaining[letter] > 0) {
+      result[i] = "present";
+      remaining[letter]--;
+    } else {
+      result[i] = "absent";
+    }
+  }
+  return result;
+}
+
+/* ---------------------------------------------------------
+   11. GUESS ACCEPTANCE (modular validation layer)
+   --------------------------------------------------------- */
+function isGuessAcceptable(guess) {
+  if (!/^[A-Z]{5}$/.test(guess)) return false;
+  if (REQUIRE_DICTIONARY_MATCH) {
+    // Placeholder hook: a real dictionary set/lookup would be checked here.
+    return true;
+  }
+  return true;
+}
+
+/* ---------------------------------------------------------
+   12. GAME ENGINE STATE
+   --------------------------------------------------------- */
+let currentChallenge = null;
+let rowInput = "";        // letters typed for the in-progress row
+let viewOnly = false;      // true when reviewing an already-completed challenge
+let keyStates = {};        // letter -> strongest discovered state
+let inputLocked = false;
+let navWeekIndex = 0;
+
+function keyStateRank(s) { return s === "exact" ? 3 : s === "present" ? 2 : s === "absent" ? 1 : 0; }
+
+function rebuildKeyStatesFromGuesses(guesses, answer) {
+  keyStates = {};
+  guesses.forEach(g => {
+    const evalResult = evaluateGuess(g, answer);
+    for (let i = 0; i < WORD_LENGTH; i++) {
+      const letter = g[i];
+      const s = evalResult[i];
+      if (keyStateRank(s) > keyStateRank(keyStates[letter])) keyStates[letter] = s;
+    }
+  });
+}
+
+function selectChallenge(challenge) {
+  if (!challenge) return;
+  currentChallenge = challenge;
+  navWeekIndex = Math.max(0, weeksFlat.findIndex(w => w.id === challenge.weekId));
+  document.documentElement.style.setProperty("--accent-violet", challenge.weekColors.primary);
+  document.documentElement.style.setProperty("--accent-cyan", challenge.weekColors.secondary);
+  rowInput = "";
+  const cs = getChallengeState(challenge.id);
+  viewOnly = !!(cs && cs.completed);
+  rebuildKeyStatesFromGuesses(cs ? cs.guesses : [], challenge.word);
+  renderAll();
+}
+
+/* ---------------------------------------------------------
+   13. TOASTS + SCREEN-READER STATUS
+   --------------------------------------------------------- */
+function toast(message, duration) {
+  const region = document.getElementById("toastRegion");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = message;
+  region.appendChild(el);
+  announce(message);
+  window.setTimeout(() => { el.remove(); }, duration || 2200);
+}
+function announce(message) {
+  const sr = document.getElementById("srStatus");
+  sr.textContent = "";
+  window.setTimeout(() => { sr.textContent = message; }, 30);
+}
+
+/* ---------------------------------------------------------
+   14. MODAL HELPERS (accessible: focus trap + Escape + backdrop click)
+   --------------------------------------------------------- */
+let lastFocusedBeforeModal = null;
+let queuedModalActions = [];
+function openModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  document.querySelectorAll(".modal-backdrop").forEach(other => {
+    if (other !== modal) other.hidden = true;
+  });
+  lastFocusedBeforeModal = document.activeElement;
+  modal.hidden = false;
+  const focusable = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+  if (focusable.length) focusable[0].focus();
+  document.addEventListener("keydown", modalKeydownHandler);
+}
+function closeModal(id, suppressQueue) {
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  modal.hidden = true;
+  document.removeEventListener("keydown", modalKeydownHandler);
+  if (lastFocusedBeforeModal && lastFocusedBeforeModal.focus) lastFocusedBeforeModal.focus();
+  if (!suppressQueue && queuedModalActions.length &&
+      (id === "modalComplete" || id === "modalWeekComplete")) {
+    const next = queuedModalActions.shift();
+    window.setTimeout(next, 0);
+  }
+}
+function closeAllModals() {
+  document.querySelectorAll(".modal-backdrop").forEach(m => { m.hidden = true; });
+  document.removeEventListener("keydown", modalKeydownHandler);
+  queuedModalActions = [];
+}
+function modalKeydownHandler(e) {
+  if (e.key === "Escape") {
+    const open = Array.from(document.querySelectorAll(".modal-backdrop")).find(m => !m.hidden);
+    if (open) closeModal(open.id);
+    return;
+  }
+  if (e.key === "Tab") {
+    const open = Array.from(document.querySelectorAll(".modal-backdrop")).find(m => !m.hidden);
+    if (!open) return;
+    const focusable = Array.from(open.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'));
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+}
+document.querySelectorAll(".modal-backdrop").forEach(modal => {
+  modal.addEventListener("click", e => { if (e.target === modal) closeModal(modal.id); });
+});
+document.querySelectorAll("[data-close-modal]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const backdrop = btn.closest(".modal-backdrop");
+    if (backdrop) closeModal(backdrop.id);
+  });
+});
+
+/* ---------------------------------------------------------
+   15. RENDERING
+   --------------------------------------------------------- */
+function weekOf(challenge) { return weeksFlat.find(w => w.id === challenge.weekId); }
+
+function renderPhaseBanner() {
+  const banner = document.getElementById("phaseBanner");
+  const phase = getAppPhase();
+  const season = seasons[0];
+  let html = "";
+  if (phase === "prelaunch") {
+    html = "<strong>AI Wordle launches " + formatDateKeyLong(dateKeyFromString(season.startDate)) + ".</strong> Come back then for Day 1.";
+  } else if (phase === "ended-incomplete") {
+    html = "<strong>Season 1 has ended.</strong> You can still finish any remaining unlocked challenges below.";
+  } else if (phase === "season-complete") {
+    html = "<strong>Season 1 complete.</strong> " + NEXT_SEASON_ANNOUNCEMENT;
+  }
+  if (html) { banner.innerHTML = html; banner.classList.add("show"); }
+  else { banner.classList.remove("show"); banner.innerHTML = ""; }
+}
+
+function renderStatusLine() {
+  const el = document.getElementById("statusLine");
+  if (!currentChallenge) { el.textContent = "SEASON 1"; return; }
+  el.textContent = "SEASON 1 · WEEK " + currentChallenge.weekNumber + " · " + currentChallenge.weekdayName.toUpperCase();
+}
+
+const lockIcon = '<svg class="wd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 118 0v3"></path></svg>';
+const checkIcon = '<svg class="wd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>';
+const dashIcon = '<svg class="wd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12"></path></svg>';
+
+function renderWeeklyNav() {
+  const row = document.getElementById("weekdayRow");
+  const label = document.getElementById("weekTitleLabel");
+  row.innerHTML = "";
+  const week = weeksFlat[navWeekIndex];
+  document.getElementById("btnPrevWeek").disabled = navWeekIndex <= 0;
+  document.getElementById("btnNextWeek").disabled = navWeekIndex >= weeksFlat.length - 1;
+  if (!week) {
+    label.textContent = "This Week";
+    return;
+  }
+  label.textContent = "Season 1 · Week " + week.weekNumber;
+  week.dayIds.forEach(id => {
+    const c = challengesById[id];
+    const unlocked = isUnlocked(c);
+    const completed = isCompleted(c);
+    const cs = getChallengeState(c.id);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "weekday-chip";
+    if (currentChallenge && c.id === currentChallenge.id) chip.classList.add("is-active");
+    if (!unlocked) chip.classList.add("is-locked");
+    else if (completed) chip.classList.add(cs.won ? "is-completed-win" : "is-completed-fail");
+
+    let icon = dashIcon;
+    let meta = "Available";
+    if (!unlocked) { icon = lockIcon; meta = "Locked"; }
+    else if (completed) { icon = checkIcon; meta = cs.won ? (cs.attempts + "/6") : "Unsolved"; }
+    else if (c.dateKey === todayKey()) { meta = "Today"; }
+
+    chip.innerHTML = icon + '<span class="wd-label">' + c.weekdayShort + "</span><span class=\"wd-meta\">" + meta + "</span>";
+    chip.setAttribute("aria-label", c.weekdayName + ": " + meta);
+    chip.addEventListener("click", () => onWeekdayChipClick(c));
+    row.appendChild(chip);
+  });
+}
+
+function onWeekdayChipClick(challenge) {
+  if (inputLocked) return;
+  if (!isUnlocked(challenge)) {
+    toast("This challenge hasn't unlocked yet.");
+    return;
+  }
+  selectChallenge(challenge);
+}
+
+function renderClueCard() {
+  const weekdayEl = document.getElementById("clueWeekday");
+  const dayNumEl = document.getElementById("clueDayNum");
+  const bodyEl = document.getElementById("clueBody");
+  if (!currentChallenge) {
+    weekdayEl.textContent = "—";
+    dayNumEl.textContent = "";
+    bodyEl.innerHTML = '<div class="clue-locked">No challenge is available right now. Check back soon.</div>';
+    return;
+  }
+  const c = currentChallenge;
+  weekdayEl.textContent = c.weekdayName;
+  dayNumEl.textContent = "Challenge " + (challenges.indexOf(c) + 1) + " of " + challenges.length;
+
+  const cs = getChallengeState(c.id);
+  if (cs && cs.completed) {
+    bodyEl.innerHTML =
+      '<div class="clue-label">' + (cs.won ? "Solved" : "Completed") + "</div>" +
+      '<p class="clue-text">' + escapeHtml(c.clue) + "</p>";
+  } else {
+    bodyEl.innerHTML = '<div class="clue-label">Today\'s Clue</div><p class="clue-text" id="clueText">' + escapeHtml(c.clue) + "</p>";
+  }
+}
+
+function chooseFocusPosition(challenge, guesses) {
+  const knownExact = new Set();
+  guesses.forEach(guess => {
+    evaluateGuess(guess, challenge.word).forEach((result, index) => {
+      if (result === "exact") knownExact.add(index);
+    });
+  });
+  const start = Array.from(challenge.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % WORD_LENGTH;
+  for (let offset = 0; offset < WORD_LENGTH; offset++) {
+    const position = (start + offset) % WORD_LENGTH;
+    if (!knownExact.has(position)) return position;
+  }
+  return start;
+}
+
+function renderFocusTool() {
+  const tool = document.getElementById("focusTool");
+  const slots = document.getElementById("focusSlots");
+  const status = document.getElementById("focusStatus");
+  const button = document.getElementById("btnFocus");
+  const cs = currentChallenge ? getChallengeState(currentChallenge.id) : null;
+  if (!currentChallenge || (cs && cs.completed)) {
+    tool.hidden = true;
+    return;
+  }
+
+  tool.hidden = false;
+  const focusPosition = cs && Number.isInteger(cs.focusPosition) ? cs.focusPosition : null;
+  slots.innerHTML = "";
+  for (let index = 0; index < WORD_LENGTH; index++) {
+    const slot = document.createElement("span");
+    slot.className = "focus-slot";
+    if (index === focusPosition) {
+      slot.classList.add("revealed");
+      slot.textContent = currentChallenge.word[index];
+      slot.setAttribute("aria-label", "Position " + (index + 1) + ": letter " + currentChallenge.word[index]);
+    } else {
+      slot.textContent = "·";
+      slot.setAttribute("aria-label", "Position " + (index + 1) + ": hidden");
+    }
+    slots.appendChild(slot);
+  }
+  button.disabled = focusPosition !== null;
+  button.textContent = focusPosition === null ? "Use Focus" : "Focus used";
+  status.textContent = focusPosition === null
+    ? "Reveal one letter position. One use per challenge."
+    : "Position " + (focusPosition + 1) + " revealed. It does not fill your guess.";
+}
+
+function useFocus() {
+  if (!currentChallenge || viewOnly || inputLocked) return;
+  const cs = ensureChallengeState(currentChallenge.id);
+  if (Number.isInteger(cs.focusPosition)) {
+    toast("Focus has already been used");
+    return;
+  }
+  cs.focusPosition = chooseFocusPosition(currentChallenge, cs.guesses);
+  saveState();
+  renderFocusTool();
+  announce("Focus revealed position " + (cs.focusPosition + 1) + ": letter " + currentChallenge.word[cs.focusPosition]);
+}
+
+function renderReviewLesson() {
+  const panel = document.getElementById("reviewLesson");
+  const cs = currentChallenge ? getChallengeState(currentChallenge.id) : null;
+  if (!currentChallenge || !cs || !cs.completed) {
+    panel.hidden = true;
+    return;
+  }
+  document.getElementById("reviewLessonTitle").textContent = currentChallenge.headline;
+  document.getElementById("reviewLessonBody").textContent = currentChallenge.lesson;
+  panel.hidden = false;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function renderGrid() {
+  const grid = document.getElementById("tileGrid");
+  grid.innerHTML = "";
+  const cs = currentChallenge ? getChallengeState(currentChallenge.id) : null;
+  const guesses = cs ? cs.guesses : [];
+
+  for (let r = 0; r < MAX_ATTEMPTS; r++) {
+    const row = document.createElement("div");
+    row.className = "tile-row";
+    row.id = "row-" + r;
+    const guess = guesses[r];
+    const isCurrentRow = !viewOnly && r === guesses.length;
+    const letters = guess ? guess.split("") : (isCurrentRow ? rowInput.padEnd(WORD_LENGTH, " ").split("") : ["", "", "", "", ""]);
+    const evalResult = guess && currentChallenge ? evaluateGuess(guess, currentChallenge.word) : null;
+
+    for (let i = 0; i < WORD_LENGTH; i++) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      const letter = letters[i].trim();
+      if (letter) tile.classList.add("has-letter");
+      if (evalResult) tile.classList.add(evalResult[i]);
+      tile.textContent = letter;
+      row.appendChild(tile);
+    }
+    grid.appendChild(row);
+  }
+}
+
+function renderKeyboard() {
+  const kb = document.getElementById("keyboard");
+  kb.innerHTML = "";
+  const rows = [
+    ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+    ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+    ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "BACKSPACE"]
+  ];
+  rows.forEach(rowKeys => {
+    const rowEl = document.createElement("div");
+    rowEl.className = "kb-row";
+    rowKeys.forEach(key => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "key";
+      if (key === "ENTER" || key === "BACKSPACE") btn.classList.add("wide");
+      if (keyStates[key]) btn.classList.add(keyStates[key]);
+      if (key === "BACKSPACE") {
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4h9a2 2 0 012 2v12a2 2 0 01-2 2H9l-6-8 6-8z"></path><path d="M12 10l4 4m0-4l-4 4"></path></svg>';
+        btn.setAttribute("aria-label", "Backspace");
+      } else if (key === "ENTER") {
+        btn.textContent = "ENTER";
+        btn.setAttribute("aria-label", "Submit guess");
+      } else {
+        btn.textContent = key;
+        btn.setAttribute("aria-label", "Letter " + key);
+      }
+      btn.addEventListener("click", () => handleKeyInput(key));
+      rowEl.appendChild(btn);
+    });
+    kb.appendChild(rowEl);
+  });
+}
+
+function renderSidebar() {
+  const week = currentChallenge ? weekOf(currentChallenge) : weeksFlat[navWeekIndex];
+  if (!week) return;
+  const weekChallenges = week.dayIds.map(id => challengesById[id]);
+  const discovered = weekChallenges.filter(isCompleted).length;
+  document.getElementById("weekProgressFill").style.width = ((discovered / 5) * 100) + "%";
+  document.getElementById("weekProgressText").textContent = discovered + " / 5 discovered";
+  document.getElementById("weekThemeTeaser").textContent = discovered === 5 ? ("Theme: " + week.theme) : ("Theme discovery: " + discovered + " / 5");
+
+  const totalCompleted = challenges.filter(isCompleted).length;
+  document.getElementById("seasonProgressFill").style.width = ((totalCompleted / challenges.length) * 100) + "%";
+  document.getElementById("seasonProgressText").textContent = totalCompleted + " / " + challenges.length + " season";
+  const phase = getAppPhase();
+  document.getElementById("seasonStateText").textContent =
+    phase === "season-complete" ? "Complete" : phase === "prelaunch" ? "Not started" : phase === "ended-incomplete" ? "Ended" : "In progress";
+
+  const stats = computeStats();
+  document.getElementById("statPlayed").textContent = stats.played;
+  document.getElementById("statWinPct").textContent = stats.winPercent + "%";
+  document.getElementById("statStreak").textContent = stats.currentStreak;
+  document.getElementById("statMaxStreak").textContent = stats.maxStreak;
+
+  const recentList = document.getElementById("recentList");
+  const recent = challenges.filter(isCompleted).slice(-5).reverse();
+  if (!recent.length) {
+    recentList.innerHTML = '<li class="recent-item" style="color:var(--text-low);">Nothing yet — solve today\'s word to begin.</li>';
+  } else {
+    recentList.innerHTML = recent.map(c => {
+      const cs = getChallengeState(c.id);
+      const cls = cs.won ? "win" : "fail";
+      const icon = cs.won ? checkIcon.replace("wd-icon", "") : dashIcon.replace("wd-icon", "");
+      return '<li class="recent-item ' + cls + '">' + icon + '<span class="rw">' + c.word + "</span><span>" + (cs.won ? cs.attempts + "/6" : "unsolved") + "</span></li>";
+    }).join("");
+  }
+}
+
+function renderAll() {
+  renderPhaseBanner();
+  renderStatusLine();
+  renderWeeklyNav();
+  renderClueCard();
+  renderFocusTool();
+  renderReviewLesson();
+  renderGrid();
+  renderKeyboard();
+  renderSidebar();
+}
+
+/* ---------------------------------------------------------
+   16. GAME INPUT HANDLING
+   --------------------------------------------------------- */
+function handleKeyInput(key) {
+  if (!currentChallenge || viewOnly || inputLocked) return;
+  const cs = ensureChallengeState(currentChallenge.id);
+  if (cs.completed) return;
+
+  if (key === "BACKSPACE") {
+    rowInput = rowInput.slice(0, -1);
+    renderGrid();
+    return;
+  }
+  if (key === "ENTER") {
+    submitGuess();
+    return;
+  }
+  if (/^[A-Z]$/.test(key)) {
+    if (rowInput.length < WORD_LENGTH) {
+      rowInput += key;
+      renderGrid();
+      popActiveTile();
+    }
+  }
+}
+function popActiveTile() {
+  const cs = getChallengeState(currentChallenge.id);
+  const rowIdx = cs.guesses.length;
+  const row = document.getElementById("row-" + rowIdx);
+  if (!row) return;
+  const idx = rowInput.length - 1;
+  const tile = row.children[idx];
+  if (tile) {
+    tile.classList.add("pop");
+    window.setTimeout(() => tile.classList.remove("pop"), 160);
+  }
+}
+function shakeCurrentRow() {
+  const cs = getChallengeState(currentChallenge.id);
+  const rowIdx = cs.guesses.length;
+  const row = document.getElementById("row-" + rowIdx);
+  if (row) {
+    row.classList.add("shake");
+    window.setTimeout(() => row.classList.remove("shake"), 400);
+  }
+}
+
+function submitGuess() {
+  if (rowInput.length < WORD_LENGTH) {
+    toast("Not enough letters");
+    shakeCurrentRow();
+    return;
+  }
+  const guess = rowInput;
+  if (!isGuessAcceptable(guess)) {
+    toast("Not a valid guess");
+    shakeCurrentRow();
+    return;
+  }
+  const cs = ensureChallengeState(currentChallenge.id);
+  const submittedRow = cs.guesses.length;
+  cs.guesses.push(guess);
+  rowInput = "";
+  inputLocked = true;
+
+  const evalResult = evaluateGuess(guess, currentChallenge.word);
+  for (let i = 0; i < WORD_LENGTH; i++) {
+    const letter = guess[i];
+    if (keyStateRank(evalResult[i]) > keyStateRank(keyStates[letter])) keyStates[letter] = evalResult[i];
+  }
+  announce("Guess " + cs.guesses.length + ": " + guess.split("").map((l, i) => l + " " + evalResult[i]).join(", "));
+
+  const won = guess === currentChallenge.word;
+  const outOfAttempts = cs.guesses.length >= MAX_ATTEMPTS;
+
+  if (won || outOfAttempts) {
+    cs.completed = true;
+    cs.won = won;
+    cs.attempts = cs.guesses.length;
+    cs.completedDateKey = todayKey();
+  }
+  saveState();
+  renderGrid();
+  animateSubmittedRow(submittedRow);
+  window.setTimeout(() => {
+    renderKeyboard();
+    if (won || outOfAttempts) {
+      finishChallenge(won);
+    } else {
+      inputLocked = false;
+    }
+  }, 900);
+}
+
+function animateSubmittedRow(rowIndex) {
+  const row = document.getElementById("row-" + rowIndex);
+  if (!row) return;
+  Array.from(row.children).forEach((tile, index) => {
+    tile.style.animationDelay = (index * 90) + "ms";
+    tile.classList.add("reveal");
+  });
+}
+
+/* ---------------------------------------------------------
+   17. COMPLETION FLOWS
+   --------------------------------------------------------- */
+function finishChallenge(won) {
+  viewOnly = true;
+  inputLocked = false;
+  renderAll();
+  const completedChallenge = currentChallenge;
+  const week = weekOf(completedChallenge);
+  const weekChallenges = week.dayIds.map(id => challengesById[id]);
+  queuedModalActions = [];
+  if (weekChallenges.every(isCompleted)) {
+    queuedModalActions.push(() => showWeekCompleteModal(week, weekChallenges));
+  }
+  if (challenges.every(isCompleted)) {
+    queuedModalActions.push(showSeasonCompleteModal);
+  }
+  showCompletionModal(won);
+  if (won) spawnConfetti();
+}
+
+function showCompletionModal(won) {
+  const c = currentChallenge;
+  const cs = getChallengeState(c.id);
+  document.getElementById("completeBadge").textContent = won ? "SOLVED" : "COMPLETED";
+  document.getElementById("completeWordTitle").textContent = c.word;
+  document.getElementById("completeSub").textContent = won
+    ? ("SOLVED IN " + cs.attempts)
+    : ("Today's word was " + c.word);
+  document.getElementById("completeHeadline").textContent = c.headline;
+  document.getElementById("completeLesson").textContent = c.lesson;
+  document.getElementById("completeKnowledgePill").textContent = "AI KNOWLEDGE +1";
+
+  const nextBtn = document.getElementById("btnNextChallenge");
+  const nextUnlocked = challenges.find(x => x.dateKey > c.dateKey && isUnlocked(x) && !isCompleted(x));
+  if (nextUnlocked) {
+    nextBtn.textContent = "Next Challenge";
+    nextBtn.onclick = () => { closeModal("modalComplete"); selectChallenge(nextUnlocked); };
+    nextBtn.hidden = false;
+  } else {
+    const nextScheduled = challenges.find(x => x.dateKey > todayKey());
+    if (nextScheduled) {
+      const p = todayParts();
+      const tomorrow = localDateFromParts(p.y, p.m, p.d);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowKey = dateKeyFromParts(tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate());
+      nextBtn.textContent = nextScheduled.dateKey === tomorrowKey
+        ? "Next challenge unlocks tomorrow"
+        : "Next challenge unlocks " + nextScheduled.weekdayName;
+    } else {
+      nextBtn.textContent = NEXT_SEASON_ANNOUNCEMENT;
+    }
+    nextBtn.onclick = () => closeModal("modalComplete");
+  }
+  document.getElementById("btnWeekProgressJump").onclick = () => {
+    const hasQueuedCelebration = queuedModalActions.length > 0;
+    closeModal("modalComplete");
+    if (!hasQueuedCelebration) window.setTimeout(openSeasonProgressModal, 0);
+  };
+  document.getElementById("btnShareResult").onclick = () => shareResult(c, cs);
+
+  openModal("modalComplete");
+}
+
+function showWeekCompleteModal(week, weekChallenges) {
+  document.getElementById("weekCompleteWords").textContent = weekChallenges.map(c => c.word).join(" · ");
+  document.getElementById("weekCompleteTheme").textContent = week.theme;
+  document.getElementById("weekCompleteSummary").textContent = week.summary;
+  openModal("modalWeekComplete");
+}
+
+function showSeasonCompleteModal() {
+  const grid = document.getElementById("seasonThemeGrid");
+  grid.innerHTML = weeksFlat.map(w =>
+    '<div class="theme-row"><span>Week ' + w.weekNumber + "</span><span class=\"tw\">" + escapeHtml(w.theme) + "</span></div>"
+  ).join("");
+  document.getElementById("seasonNextInfo").textContent = NEXT_SEASON_ANNOUNCEMENT;
+  openModal("modalSeasonComplete");
+}
+
+function spawnConfetti() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "confetti-layer";
+  const colors = ["#7c6cf0", "#2dd4ee", "#f2b705", "#12a37f"];
+  for (let i = 0; i < 26; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    piece.style.left = Math.random() * 100 + "%";
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDuration = (1.6 + Math.random() * 1.2) + "s";
+    piece.style.animationDelay = (Math.random() * 0.3) + "s";
+    layer.appendChild(piece);
+  }
+  document.body.appendChild(layer);
+  window.setTimeout(() => layer.remove(), 3200);
+}
+
+/* ---------------------------------------------------------
+   18. SHARING
+   --------------------------------------------------------- */
+function shareResult(challenge, cs) {
+  const week = weekOf(challenge);
+  const signalMap = { exact: "◆", present: "◇", absent: "·" };
+  const rows = cs.guesses.map(g => evaluateGuess(g, challenge.word).map(s => signalMap[s]).join("")).join("\n");
+  const scoreLine = cs.won ? (cs.attempts + "/6") : "Unsolved (6 tried)";
+  const weekDiscovered = week.dayIds.map(id => challengesById[id]).filter(isCompleted).length;
+  const focusLine = Number.isInteger(cs.focusPosition) ? "\nFocus signal used" : "";
+
+  const text =
+    "AI Wordle\n" +
+    "Season 1 · Week " + week.weekNumber + " · Day " + (challenge.dayIndex + 1) + "\n" +
+    scoreLine + "\n\n" +
+    rows + "\n" +
+    "◆ exact | ◇ present | · absent" + focusLine + "\n\n" +
+    "AI Knowledge " + weekDiscovered + "/5\n" +
+    "#AIWORDLE";
+
+  copyTextToClipboard(text);
+}
+
+function copyTextToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => toast("Result copied"),
+      () => fallbackCopy(text)
+    );
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (ok) { toast("Result copied"); return; }
+  } catch (e) { /* fall through to selectable text */ }
+  const field = document.getElementById("shareFallbackText");
+  field.value = text;
+  openModal("modalShareFallback");
+  window.setTimeout(() => { field.focus(); field.select(); }, 0);
+}
+
+/* ---------------------------------------------------------
+   19. STATISTICS MODAL
+   --------------------------------------------------------- */
+function openStatsModal() {
+  const stats = computeStats();
+  const activeWeek = currentChallenge ? weekOf(currentChallenge) : weeksFlat[navWeekIndex];
+  const weekCompleted = activeWeek
+    ? activeWeek.dayIds.map(id => challengesById[id]).filter(isCompleted).length
+    : 0;
+  document.getElementById("mStatPlayed").textContent = stats.played;
+  document.getElementById("mStatSolved").textContent = stats.won;
+  document.getElementById("mStatWinPct").textContent = stats.winPercent + "%";
+  document.getElementById("mStatAverage").textContent = stats.averageGuesses || "—";
+  document.getElementById("mStatStreak").textContent = stats.currentStreak;
+  document.getElementById("mStatMaxStreak").textContent = stats.maxStreak;
+  document.getElementById("mStatWeek").textContent = weekCompleted + "/5";
+  document.getElementById("mStatSeason").textContent = stats.completed + "/" + challenges.length;
+
+  const maxCount = Math.max(1, ...stats.distribution);
+  const rows = document.getElementById("distributionRows");
+  rows.innerHTML = stats.distribution.map((count, i) => {
+    const pct = Math.round((count / maxCount) * 100);
+    return '<div class="dist-row"><span class="dist-n">' + (i + 1) + '</span><div class="dist-bar-track"><div class="dist-bar-fill" style="width:' + Math.max(pct, count > 0 ? 8 : 0) + '%">' + count + "</div></div></div>";
+  }).join("");
+  openModal("modalStats");
+}
+
+function openSeasonProgressModal() {
+  const list = document.getElementById("seasonProgressList");
+  list.innerHTML = "";
+  weeksFlat.forEach((week, index) => {
+    const weekChallenges = week.dayIds.map(id => challengesById[id]);
+    const unlocked = weekChallenges.filter(isUnlocked);
+    const completed = weekChallenges.filter(isCompleted).length;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "theme-row season-week-button";
+    button.disabled = unlocked.length === 0;
+    const themeText = completed === 5 ? week.theme : "Theme: ???";
+    button.innerHTML = "<span>Week " + week.weekNumber + " · " + completed + "/5</span><span class=\"tw\">" + escapeHtml(themeText) + "</span>";
+    button.addEventListener("click", () => {
+      navWeekIndex = index;
+      const target = unlocked.filter(c => !isCompleted(c)).slice(-1)[0] || unlocked[unlocked.length - 1];
+      closeModal("modalSeasonProgress", true);
+      if (target) selectChallenge(target);
+      else renderWeeklyNav();
+    });
+    list.appendChild(button);
+  });
+  openModal("modalSeasonProgress");
+}
+
+/* ---------------------------------------------------------
+   20. GLOBAL KEYBOARD LISTENER (physical keyboard)
+   --------------------------------------------------------- */
+document.addEventListener("keydown", e => {
+  const anyModalOpen = Array.from(document.querySelectorAll(".modal-backdrop")).some(m => !m.hidden);
+  if (anyModalOpen) return; // modal handler manages its own keys
+  if (!currentChallenge || viewOnly) return;
+  const key = e.key;
+  if (key === "Enter") { handleKeyInput("ENTER"); return; }
+  if (key === "Backspace") { handleKeyInput("BACKSPACE"); return; }
+  if (/^[a-zA-Z]$/.test(key)) { handleKeyInput(key.toUpperCase()); }
+});
+
+/* ---------------------------------------------------------
+   21. HEADER BUTTONS
+   --------------------------------------------------------- */
+document.getElementById("btnHowTo").addEventListener("click", () => openModal("modalHowTo"));
+document.getElementById("btnStats").addEventListener("click", openStatsModal);
+document.getElementById("btnAccount").addEventListener("click", () => { updateAccountView(); openModal("modalAccount"); });
+document.getElementById("btnSendOtp").addEventListener("click", sendLoginCode);
+document.getElementById("btnVerifyOtp").addEventListener("click", verifyLoginCode);
+document.getElementById("btnSyncNow").addEventListener("click", () => pushStateToCloud({ toastOnSuccess: true, toastOnError: true }));
+document.getElementById("btnSignOut").addEventListener("click", signOutCloud);
+document.getElementById("btnFocus").addEventListener("click", useFocus);
+document.getElementById("btnSeasonProgress").addEventListener("click", openSeasonProgressModal);
+document.getElementById("footerHowTo").addEventListener("click", e => { e.preventDefault(); openModal("modalHowTo"); });
+document.getElementById("footerStats").addEventListener("click", e => { e.preventDefault(); openStatsModal(); });
+document.getElementById("footerAccount").addEventListener("click", e => { e.preventDefault(); updateAccountView(); openModal("modalAccount"); });
+document.getElementById("btnPrevWeek").addEventListener("click", () => {
+  if (inputLocked || navWeekIndex <= 0) return;
+  navWeekIndex--;
+  renderWeeklyNav();
+});
+document.getElementById("btnNextWeek").addEventListener("click", () => {
+  if (inputLocked || navWeekIndex >= weeksFlat.length - 1) return;
+  navWeekIndex++;
+  renderWeeklyNav();
+});
+
+/* ---------------------------------------------------------
+   22. DEV MODE PANEL
+   --------------------------------------------------------- */
+const devToggleBtn = document.getElementById("devToggle");
+const devPanel = document.getElementById("devPanel");
+devToggleBtn.hidden = !DEV_MODE;
+devPanel.hidden = true;
+devToggleBtn.addEventListener("click", () => { devPanel.hidden = !devPanel.hidden; });
+
+document.getElementById("devApplyDate").addEventListener("click", () => {
+  const val = document.getElementById("devDateInput").value; // "YYYY-MM-DD" from <input type=date>
+  if (!val) return;
+  const p = partsFromDateString(val);
+  simulatedDate = localDateFromParts(p.y, p.m, p.d);
+  toast("Simulated date applied");
+  bootstrapSelection();
+});
+document.getElementById("devClearDate").addEventListener("click", () => {
+  simulatedDate = null;
+  toast("Using real device date");
+  bootstrapSelection();
+});
+document.getElementById("devResetProgress").addEventListener("click", () => {
+  state = defaultState();
+  saveState();
+  toast("All progress reset");
+  bootstrapSelection();
+});
+document.getElementById("devUnlockAll").addEventListener("click", () => {
+  devForceUnlockAll = !devForceUnlockAll;
+  toast(devForceUnlockAll ? "Preview: all challenges unlocked (session only)" : "Preview unlock disabled");
+  bootstrapSelection();
+});
+document.getElementById("devSimulateFriday").addEventListener("click", () => {
+  simulatedDate = localDateFromParts(2026, 9, 25);
+  toast("Simulating Friday 25 September 2026");
+  bootstrapSelection();
+});
+document.getElementById("devCompleteSeason").addEventListener("click", () => {
+  challenges.forEach(challenge => {
+    state.challengeStates[challenge.id] = {
+      guesses: [challenge.word],
+      completed: true,
+      won: true,
+      attempts: 1,
+      completedDateKey: dateKeyFromString("2026-09-25"),
+      focusPosition: null
+    };
+  });
+  simulatedDate = localDateFromParts(2026, 9, 25);
+  saveState();
+  bootstrapSelection();
+  showSeasonCompleteModal();
+});
+
+/* ---------------------------------------------------------
+   23. STARTUP
+   --------------------------------------------------------- */
+function bootstrapSelection() {
+  const target = getDefaultChallenge();
+  selectChallenge(target);
+  if (!target) renderAll();
+}
+
+function init() {
+  const errors = buildContent();
+  if (errors.length) {
+    const banner = document.getElementById("phaseBanner");
+    banner.innerHTML = "<strong>AI Wordle could not start.</strong> Content validation failed; see the developer console.";
+    banner.classList.add("show");
+    toast("Content validation failed");
+    return;
+  }
+  reconcileStateWithContent();
+  bootstrapSelection();
+  if (usingMemoryFallback) {
+    toast("Progress cannot be saved in this browser session", 4200);
+  }
+  initCloudSync();
+}
+
+init();
+</script>
+</body>
+</html>
